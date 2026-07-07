@@ -1,0 +1,23 @@
+[tool.poetry]
+name = "atlas-ai"
+version = "0.0.1"
+description = "Atlas AI service technical bootstrap"
+authors = ["Atlas Team"]
+readme = "README.md"
+packages = [{ include = "app" }]
+
+[tool.poetry.dependencies]
+python = "^3.13"
+fastapi = "^0.115.0"
+uvicorn = { extras = ["standard"], version = "^0.30.0" }
+pydantic = "^2.8.0"
+openai = "^1.40.0"
+pandas = "^2.2.0"
+numpy = "^2.0.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

@@ -1,0 +1,81 @@
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+.mvn/timing.properties
+
+# Spring Boot
+spring.log
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+coverage/
+ios/Flutter/.last_build_id
+android/.gradle/
+android/app/debug/
+android/app/profile/
+android/app/release/
+*.iml
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+env/
+pip-wheel-metadata/
+dist/
+htmlcov/
+.coverage
+.coverage.*
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+poetry.lock
+
+# Docker
+.docker/
+docker-data/
+*.pid
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# VS Code
+.vscode/*
+!.vscode/README.md
+!.vscode/.gitkeep
+
+# OS / Windows
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# macOS / Linux
+.DS_Store
+._*
+
+# IDEs
+.idea/
+*.swp
+*.swo
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
