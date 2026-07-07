@@ -37,7 +37,7 @@ public class RegisterUserUseCase {
         userValidator.validate(request);
 
         if (userRepository.existsByEmail(request.email())) {
-            throw new IdentityException("User email is already registered.");
+            throw new IdentityException("A user with this email already exists.");
         }
 
         OffsetDateTime now = OffsetDateTime.now();
