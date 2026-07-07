@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: "jdbc:postgresql://localhost:${ATLAS_POSTGRES_PORT:5432}/${ATLAS_POSTGRES_DB:atlas}"
+    username: ${ATLAS_POSTGRES_USER:atlas}
+    password: ${ATLAS_POSTGRES_PASSWORD:atlas}
+
+  security:
+    user:
+      name: ${ATLAS_SECURITY_USER:atlas}
+      password: ${ATLAS_SECURITY_PASSWORD:atlas-local}
