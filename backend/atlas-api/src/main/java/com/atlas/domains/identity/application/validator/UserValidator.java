@@ -7,6 +7,6 @@ import org.springframework.stereotype.Component;
 public class UserValidator {
 
     public void validate(UserRequest request) {
-        // Domain validation rules will be introduced when user use cases are implemented.
+        // Additional domain validation rules will be introduced as registration evolves.
     }
 }
