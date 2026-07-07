@@ -8,3 +8,9 @@ spring:
     user:
       name: ${ATLAS_SECURITY_USER:atlas}
       password: ${ATLAS_SECURITY_PASSWORD:atlas-local}
+
+jwt:
+  issuer: ${ATLAS_JWT_ISSUER}
+  secret: ${ATLAS_JWT_SECRET}
+  expiration: ${ATLAS_JWT_EXPIRATION}
+  audience: ${ATLAS_JWT_AUDIENCE:}

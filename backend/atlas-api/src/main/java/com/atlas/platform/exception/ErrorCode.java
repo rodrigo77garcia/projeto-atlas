@@ -8,6 +8,9 @@ public enum ErrorCode {
     // Used when a requested identity user cannot be found.
     IDENTITY_002("User not found"),
 
+    // Used when identity credentials are invalid during authentication.
+    IDENTITY_003("Invalid credentials"),
+
     // Used when request validation fails before business processing.
     VALIDATION_001("Validation failed"),
 
