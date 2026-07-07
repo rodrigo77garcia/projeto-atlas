@@ -3,15 +3,15 @@ services:
     image: postgres:17
     container_name: atlas-postgres
     environment:
-      POSTGRES_DB: ${ATLAS_POSTGRES_DB:-atlas}
-      POSTGRES_USER: ${ATLAS_POSTGRES_USER:-atlas}
-      POSTGRES_PASSWORD: ${ATLAS_POSTGRES_PASSWORD:-atlas}
+      POSTGRES_DB: ${ATLAS_POSTGRES_DB}
+      POSTGRES_USER: ${ATLAS_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${ATLAS_POSTGRES_PASSWORD}
     ports:
-      - "5432:5432"
+      - "${ATLAS_POSTGRES_PORT}:5432"
     volumes:
       - atlas_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${ATLAS_POSTGRES_USER:-atlas} -d ${ATLAS_POSTGRES_DB:-atlas}"]
+      test: ["CMD-SHELL", "pg_isready -U ${ATLAS_POSTGRES_USER} -d ${ATLAS_POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -21,8 +21,11 @@ services:
   redis:
     image: redis:7-alpine
     container_name: atlas-redis
+    command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "6379:6379"
+      - "${ATLAS_REDIS_PORT}:6379"
+    volumes:
+      - atlas_redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -31,62 +34,13 @@ services:
     networks:
       - atlas-network
 
-  atlas-api:
-    build:
-      context: ./backend/atlas-api
-    container_name: atlas-api
-    environment:
-      ATLAS_DB_URL: jdbc:postgresql://postgres:5432/${ATLAS_POSTGRES_DB:-atlas}
-      ATLAS_DB_USERNAME: ${ATLAS_POSTGRES_USER:-atlas}
-      ATLAS_DB_PASSWORD: ${ATLAS_POSTGRES_PASSWORD:-atlas}
-      ATLAS_SECURITY_USER: ${ATLAS_SECURITY_USER:-atlas}
-      ATLAS_SECURITY_PASSWORD: ${ATLAS_SECURITY_PASSWORD:-atlas-local}
-      ATLAS_API_PORT: 8080
-    ports:
-      - "${ATLAS_API_PORT:-8080}:8080"
-    depends_on:
-      postgres:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-    networks:
-      - atlas-network
-
-  atlas-ai:
-    build:
-      context: ./ai/atlas-ai
-    container_name: atlas-ai
-    ports:
-      - "${ATLAS_AI_PORT:-8000}:8000"
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-    networks:
-      - atlas-network
-
-  nginx:
-    image: nginx:1.27-alpine
-    container_name: atlas-nginx
-    ports:
-      - "${ATLAS_NGINX_PORT:-8088}:80"
-    volumes:
-      - ./infrastructure/nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-    depends_on:
-      atlas-api:
-        condition: service_healthy
-      atlas-ai:
-        condition: service_healthy
-    networks:
-      - atlas-network
-
 volumes:
   atlas_postgres_data:
+    name: atlas-postgres-data
+  atlas_redis_data:
+    name: atlas-redis-data
 
 networks:
   atlas-network:
+    name: atlas-network
     driver: bridge
