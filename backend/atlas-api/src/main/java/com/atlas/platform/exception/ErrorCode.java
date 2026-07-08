@@ -17,6 +17,12 @@ public enum ErrorCode {
     // Used when a requested finance category cannot be found for the authenticated user.
     FINANCE_002("Financial category not found"),
 
+    // Used when a requested finance transaction cannot be found for the authenticated user.
+    FINANCE_003("Financial transaction not found"),
+
+    // Used when a finance transaction references a category that cannot receive new transactions.
+    FINANCE_004("Financial category cannot receive transactions"),
+
     // Used when request validation fails before business processing.
     VALIDATION_001("Validation failed"),
 
