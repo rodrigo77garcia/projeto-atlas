@@ -11,6 +11,12 @@ public enum ErrorCode {
     // Used when identity credentials are invalid during authentication.
     IDENTITY_003("Invalid credentials"),
 
+    // Used when a finance category conflicts with an existing category owned by the same user.
+    FINANCE_001("Financial category already exists"),
+
+    // Used when a requested finance category cannot be found for the authenticated user.
+    FINANCE_002("Financial category not found"),
+
     // Used when request validation fails before business processing.
     VALIDATION_001("Validation failed"),
 
