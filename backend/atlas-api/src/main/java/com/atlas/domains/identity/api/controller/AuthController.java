@@ -5,9 +5,12 @@ import com.atlas.domains.identity.api.request.UserRequest;
 import com.atlas.domains.identity.api.response.LoginResponse;
 import com.atlas.domains.identity.api.response.UserResponse;
 import com.atlas.domains.identity.application.usecase.AuthenticateUserUseCase;
+import com.atlas.domains.identity.application.usecase.GetCurrentUserUseCase;
 import com.atlas.domains.identity.application.usecase.RegisterUserUseCase;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,12 +23,15 @@ public class AuthController {
 
     private final RegisterUserUseCase registerUserUseCase;
     private final AuthenticateUserUseCase authenticateUserUseCase;
+    private final GetCurrentUserUseCase getCurrentUserUseCase;
 
     public AuthController(
             RegisterUserUseCase registerUserUseCase,
-            AuthenticateUserUseCase authenticateUserUseCase) {
+            AuthenticateUserUseCase authenticateUserUseCase,
+            GetCurrentUserUseCase getCurrentUserUseCase) {
         this.registerUserUseCase = registerUserUseCase;
         this.authenticateUserUseCase = authenticateUserUseCase;
+        this.getCurrentUserUseCase = getCurrentUserUseCase;
     }
 
     @PostMapping("/register")
@@ -37,5 +43,10 @@ public class AuthController {
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return authenticateUserUseCase.execute(request);
+    }
+
+    @GetMapping("/me")
+    public UserResponse me(Authentication authentication) {
+        return getCurrentUserUseCase.execute(authentication.getName());
     }
 }
