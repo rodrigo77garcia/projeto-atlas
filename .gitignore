@@ -6,12 +6,16 @@ target/
 *.ear
 *.log
 .mvn/timing.properties
+dependency-reduced-pom.xml
+release.properties
 
 # Spring Boot
 spring.log
+logs/
 
 # Flutter / Dart
 .dart_tool/
+.fvm/
 .flutter-plugins
 .flutter-plugins-dependencies
 .packages
@@ -41,11 +45,14 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 .hypothesis/
+.tox/
+.nox/
 poetry.lock
 
 # Docker
 .docker/
 docker-data/
+docker-compose.override.yml
 *.pid
 
 # Environment files
@@ -70,6 +77,7 @@ $RECYCLE.BIN/
 
 # IDEs
 .idea/
+out/
 *.swp
 *.swo
 

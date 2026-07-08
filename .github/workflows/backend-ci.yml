@@ -1,0 +1,65 @@
+name: Backend CI
+
+on:
+    pull_request:
+        paths:
+            - "backend/atlas-api/**"
+            - ".github/workflows/backend-ci.yml"
+    push:
+        branches:
+            - main
+        paths:
+            - "backend/atlas-api/**"
+            - ".github/workflows/backend-ci.yml"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    backend-tests:
+        name: Backend Tests
+        runs-on: ubuntu-latest
+
+        defaults:
+            run:
+                working-directory: backend/atlas-api
+
+        services:
+            postgres:
+                image: postgres:17
+                env:
+                    POSTGRES_DB: atlas
+                    POSTGRES_USER: atlas
+                    POSTGRES_PASSWORD: atlas
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U atlas -d atlas"
+                    --health-interval 10s
+                    --health-timeout 5s
+                    --health-retries 5
+
+        env:
+            ATLAS_POSTGRES_DB: atlas
+            ATLAS_POSTGRES_USER: atlas
+            ATLAS_POSTGRES_PASSWORD: atlas
+            ATLAS_POSTGRES_PORT: 5432
+            ATLAS_JWT_ISSUER: atlas-ci
+            ATLAS_JWT_SECRET: atlas-ci-secret-key-with-at-least-32-chars
+            ATLAS_JWT_EXPIRATION: 15m
+            ATLAS_JWT_AUDIENCE: atlas-api-ci
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Set up Java 21
+              uses: actions/setup-java@v4
+              with:
+                  distribution: temurin
+                  java-version: "21"
+                  cache: maven
+
+            - name: Run backend tests
+              run: mvn clean test

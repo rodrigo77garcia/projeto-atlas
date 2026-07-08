@@ -1,8 +1,38 @@
 # Atlas Platform
 
+[![Backend CI](https://github.com/rodrigo77garcia/projeto-atlas/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/rodrigo77garcia/projeto-atlas/actions/workflows/backend-ci.yml)
+![Coverage](https://img.shields.io/badge/coverage-pending-lightgrey)
+![Java](https://img.shields.io/badge/java-21-blue)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 Atlas is an artificial intelligence and financial management platform designed initially for ride-hailing drivers working with services such as Uber, 99, and InDrive. The platform is planned to expand later to other independent professionals.
 
 This repository is the foundation for the Atlas monorepo. This sprint creates only the professional project structure and documentation baseline. No business rules, application code, APIs, database schemas, or infrastructure runtime files are implemented here.
+
+## Project Status
+
+Atlas has completed its technical foundation and Identity module baseline. The current engineering focus is strengthening automation, quality gates, and repository governance before starting the Finance and Driver domains.
+
+## Architecture
+
+Atlas is organized as a monorepo and follows a modular monolith approach for the backend. The Spring Boot API separates platform concerns, domain modules, and shared contracts so that new domains can evolve with clear ownership boundaries.
+
+## Tech Stack
+
+The active backend foundation uses Java 21, Spring Boot 3.5, Maven, Spring Security, PostgreSQL 17, Flyway, OpenAPI, JUnit 5, Mockito, MapStruct, Testcontainers, Docker, and Docker Compose.
+
+## Current Version
+
+Current released milestone: `v0.2.0-identity`.
+
+## Roadmap
+
+- Foundation: completed.
+- Identity: completed.
+- Engineering quality baseline: in progress.
+- Driver domain: planned.
+- Finance domain: planned.
+- AI service bootstrap: planned.
 
 ## Technologies
 
