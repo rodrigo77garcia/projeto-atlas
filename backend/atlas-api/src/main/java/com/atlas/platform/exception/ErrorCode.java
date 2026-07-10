@@ -41,6 +41,9 @@ public enum ErrorCode {
     // Used when a ride status transition is not allowed.
     DRIVER_006("Invalid ride status transition"),
 
+    // Used when a requested fuel record cannot be found for the authenticated user.
+    DRIVER_007("Fuel record not found"),
+
     // Used when request validation fails before business processing.
     VALIDATION_001("Validation failed"),
 
