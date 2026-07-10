@@ -35,6 +35,12 @@ public enum ErrorCode {
     // Used when a requested driver platform cannot be found for the authenticated user.
     DRIVER_004("Driver platform not found"),
 
+    // Used when a requested ride cannot be found for the authenticated user.
+    DRIVER_005("Ride not found"),
+
+    // Used when a ride status transition is not allowed.
+    DRIVER_006("Invalid ride status transition"),
+
     // Used when request validation fails before business processing.
     VALIDATION_001("Validation failed"),
 
