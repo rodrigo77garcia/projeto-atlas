@@ -29,6 +29,12 @@ public enum ErrorCode {
     // Used when a requested vehicle cannot be found for the authenticated user.
     DRIVER_002("Vehicle not found"),
 
+    // Used when a driver platform conflicts with an existing platform owned by the same user.
+    DRIVER_003("Driver platform already exists"),
+
+    // Used when a requested driver platform cannot be found for the authenticated user.
+    DRIVER_004("Driver platform not found"),
+
     // Used when request validation fails before business processing.
     VALIDATION_001("Validation failed"),
 
