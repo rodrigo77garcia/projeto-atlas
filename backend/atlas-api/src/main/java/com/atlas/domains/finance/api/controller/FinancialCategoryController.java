@@ -7,6 +7,7 @@ import com.atlas.domains.finance.application.usecase.DeleteFinancialCategoryUseC
 import com.atlas.domains.finance.application.usecase.FindFinancialCategoryUseCase;
 import com.atlas.domains.finance.application.usecase.ListFinancialCategoriesUseCase;
 import com.atlas.domains.finance.application.usecase.UpdateFinancialCategoryUseCase;
+import com.atlas.platform.security.AuthenticatedUserProvider;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -14,7 +15,6 @@ import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,62 +36,54 @@ public class FinancialCategoryController {
     private final DeleteFinancialCategoryUseCase deleteFinancialCategoryUseCase;
     private final FindFinancialCategoryUseCase findFinancialCategoryUseCase;
     private final ListFinancialCategoriesUseCase listFinancialCategoriesUseCase;
+    private final AuthenticatedUserProvider authenticatedUserProvider;
 
     public FinancialCategoryController(
             CreateFinancialCategoryUseCase createFinancialCategoryUseCase,
             UpdateFinancialCategoryUseCase updateFinancialCategoryUseCase,
             DeleteFinancialCategoryUseCase deleteFinancialCategoryUseCase,
             FindFinancialCategoryUseCase findFinancialCategoryUseCase,
-            ListFinancialCategoriesUseCase listFinancialCategoriesUseCase) {
+            ListFinancialCategoriesUseCase listFinancialCategoriesUseCase,
+            AuthenticatedUserProvider authenticatedUserProvider) {
         this.createFinancialCategoryUseCase = createFinancialCategoryUseCase;
         this.updateFinancialCategoryUseCase = updateFinancialCategoryUseCase;
         this.deleteFinancialCategoryUseCase = deleteFinancialCategoryUseCase;
         this.findFinancialCategoryUseCase = findFinancialCategoryUseCase;
         this.listFinancialCategoriesUseCase = listFinancialCategoriesUseCase;
+        this.authenticatedUserProvider = authenticatedUserProvider;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create a financial category")
-    public FinancialCategoryResponse create(
-            Authentication authentication,
-            @Valid @RequestBody FinancialCategoryRequest request) {
-        return createFinancialCategoryUseCase.execute(authenticatedUserUuid(authentication), request);
+    public FinancialCategoryResponse create(@Valid @RequestBody FinancialCategoryRequest request) {
+        return createFinancialCategoryUseCase.execute(authenticatedUserProvider.currentUserUuid(), request);
     }
 
     @GetMapping
     @Operation(summary = "List financial categories")
-    public List<FinancialCategoryResponse> list(Authentication authentication) {
-        return listFinancialCategoriesUseCase.execute(authenticatedUserUuid(authentication));
+    public List<FinancialCategoryResponse> list() {
+        return listFinancialCategoriesUseCase.execute(authenticatedUserProvider.currentUserUuid());
     }
 
     @GetMapping("/{uuid}")
     @Operation(summary = "Find a financial category")
-    public FinancialCategoryResponse find(
-            Authentication authentication,
-            @PathVariable UUID uuid) {
-        return findFinancialCategoryUseCase.execute(authenticatedUserUuid(authentication), uuid);
+    public FinancialCategoryResponse find(@PathVariable UUID uuid) {
+        return findFinancialCategoryUseCase.execute(authenticatedUserProvider.currentUserUuid(), uuid);
     }
 
     @PutMapping("/{uuid}")
     @Operation(summary = "Update a financial category")
     public FinancialCategoryResponse update(
-            Authentication authentication,
             @PathVariable UUID uuid,
             @Valid @RequestBody FinancialCategoryRequest request) {
-        return updateFinancialCategoryUseCase.execute(authenticatedUserUuid(authentication), uuid, request);
+        return updateFinancialCategoryUseCase.execute(authenticatedUserProvider.currentUserUuid(), uuid, request);
     }
 
     @DeleteMapping("/{uuid}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Soft delete a financial category")
-    public void delete(
-            Authentication authentication,
-            @PathVariable UUID uuid) {
-        deleteFinancialCategoryUseCase.execute(authenticatedUserUuid(authentication), uuid);
-    }
-
-    private UUID authenticatedUserUuid(Authentication authentication) {
-        return UUID.fromString(authentication.getName());
+    public void delete(@PathVariable UUID uuid) {
+        deleteFinancialCategoryUseCase.execute(authenticatedUserProvider.currentUserUuid(), uuid);
     }
 }

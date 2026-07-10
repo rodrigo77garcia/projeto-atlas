@@ -10,6 +10,7 @@ import com.atlas.domains.driver.application.usecase.DeleteRideUseCase;
 import com.atlas.domains.driver.application.usecase.FindRideUseCase;
 import com.atlas.domains.driver.application.usecase.ListRidesUseCase;
 import com.atlas.domains.driver.application.usecase.UpdateRideUseCase;
+import com.atlas.platform.security.AuthenticatedUserProvider;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -17,7 +18,6 @@ import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,6 +41,7 @@ public class RideController {
     private final ListRidesUseCase listRidesUseCase;
     private final CompleteRideUseCase completeRideUseCase;
     private final CancelRideUseCase cancelRideUseCase;
+    private final AuthenticatedUserProvider authenticatedUserProvider;
 
     public RideController(
             CreateRideUseCase createRideUseCase,
@@ -49,7 +50,8 @@ public class RideController {
             FindRideUseCase findRideUseCase,
             ListRidesUseCase listRidesUseCase,
             CompleteRideUseCase completeRideUseCase,
-            CancelRideUseCase cancelRideUseCase) {
+            CancelRideUseCase cancelRideUseCase,
+            AuthenticatedUserProvider authenticatedUserProvider) {
         this.createRideUseCase = createRideUseCase;
         this.updateRideUseCase = updateRideUseCase;
         this.deleteRideUseCase = deleteRideUseCase;
@@ -57,67 +59,54 @@ public class RideController {
         this.listRidesUseCase = listRidesUseCase;
         this.completeRideUseCase = completeRideUseCase;
         this.cancelRideUseCase = cancelRideUseCase;
+        this.authenticatedUserProvider = authenticatedUserProvider;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create a ride")
-    public RideResponse create(
-            Authentication authentication,
-            @Valid @RequestBody RideRequest request) {
-        return createRideUseCase.execute(authenticatedUserUuid(authentication), request);
+    public RideResponse create(@Valid @RequestBody RideRequest request) {
+        return createRideUseCase.execute(authenticatedUserProvider.currentUserUuid(), request);
     }
 
     @GetMapping
     @Operation(summary = "List rides")
-    public List<RideResponse> list(Authentication authentication) {
-        return listRidesUseCase.execute(authenticatedUserUuid(authentication));
+    public List<RideResponse> list() {
+        return listRidesUseCase.execute(authenticatedUserProvider.currentUserUuid());
     }
 
     @GetMapping("/{uuid}")
     @Operation(summary = "Find a ride")
-    public RideResponse find(
-            Authentication authentication,
-            @PathVariable UUID uuid) {
-        return findRideUseCase.execute(authenticatedUserUuid(authentication), uuid);
+    public RideResponse find(@PathVariable UUID uuid) {
+        return findRideUseCase.execute(authenticatedUserProvider.currentUserUuid(), uuid);
     }
 
     @PutMapping("/{uuid}")
     @Operation(summary = "Update a ride")
     public RideResponse update(
-            Authentication authentication,
             @PathVariable UUID uuid,
             @Valid @RequestBody RideRequest request) {
-        return updateRideUseCase.execute(authenticatedUserUuid(authentication), uuid, request);
+        return updateRideUseCase.execute(authenticatedUserProvider.currentUserUuid(), uuid, request);
     }
 
     @DeleteMapping("/{uuid}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Soft delete a ride")
-    public void delete(
-            Authentication authentication,
-            @PathVariable UUID uuid) {
-        deleteRideUseCase.execute(authenticatedUserUuid(authentication), uuid);
+    public void delete(@PathVariable UUID uuid) {
+        deleteRideUseCase.execute(authenticatedUserProvider.currentUserUuid(), uuid);
     }
 
     @PostMapping("/{uuid}/complete")
     @Operation(summary = "Complete a ride")
     public RideResponse complete(
-            Authentication authentication,
             @PathVariable UUID uuid,
             @Valid @RequestBody CompleteRideRequest request) {
-        return completeRideUseCase.execute(authenticatedUserUuid(authentication), uuid, request);
+        return completeRideUseCase.execute(authenticatedUserProvider.currentUserUuid(), uuid, request);
     }
 
     @PostMapping("/{uuid}/cancel")
     @Operation(summary = "Cancel a ride")
-    public RideResponse cancel(
-            Authentication authentication,
-            @PathVariable UUID uuid) {
-        return cancelRideUseCase.execute(authenticatedUserUuid(authentication), uuid);
-    }
-
-    private UUID authenticatedUserUuid(Authentication authentication) {
-        return UUID.fromString(authentication.getName());
+    public RideResponse cancel(@PathVariable UUID uuid) {
+        return cancelRideUseCase.execute(authenticatedUserProvider.currentUserUuid(), uuid);
     }
 }

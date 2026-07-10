@@ -7,6 +7,7 @@ import com.atlas.domains.driver.application.usecase.DeleteDriverPlatformUseCase;
 import com.atlas.domains.driver.application.usecase.FindDriverPlatformUseCase;
 import com.atlas.domains.driver.application.usecase.ListDriverPlatformsUseCase;
 import com.atlas.domains.driver.application.usecase.UpdateDriverPlatformUseCase;
+import com.atlas.platform.security.AuthenticatedUserProvider;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -14,7 +15,6 @@ import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,62 +36,54 @@ public class DriverPlatformController {
     private final DeleteDriverPlatformUseCase deleteDriverPlatformUseCase;
     private final FindDriverPlatformUseCase findDriverPlatformUseCase;
     private final ListDriverPlatformsUseCase listDriverPlatformsUseCase;
+    private final AuthenticatedUserProvider authenticatedUserProvider;
 
     public DriverPlatformController(
             CreateDriverPlatformUseCase createDriverPlatformUseCase,
             UpdateDriverPlatformUseCase updateDriverPlatformUseCase,
             DeleteDriverPlatformUseCase deleteDriverPlatformUseCase,
             FindDriverPlatformUseCase findDriverPlatformUseCase,
-            ListDriverPlatformsUseCase listDriverPlatformsUseCase) {
+            ListDriverPlatformsUseCase listDriverPlatformsUseCase,
+            AuthenticatedUserProvider authenticatedUserProvider) {
         this.createDriverPlatformUseCase = createDriverPlatformUseCase;
         this.updateDriverPlatformUseCase = updateDriverPlatformUseCase;
         this.deleteDriverPlatformUseCase = deleteDriverPlatformUseCase;
         this.findDriverPlatformUseCase = findDriverPlatformUseCase;
         this.listDriverPlatformsUseCase = listDriverPlatformsUseCase;
+        this.authenticatedUserProvider = authenticatedUserProvider;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create a driver platform")
-    public DriverPlatformResponse create(
-            Authentication authentication,
-            @Valid @RequestBody DriverPlatformRequest request) {
-        return createDriverPlatformUseCase.execute(authenticatedUserUuid(authentication), request);
+    public DriverPlatformResponse create(@Valid @RequestBody DriverPlatformRequest request) {
+        return createDriverPlatformUseCase.execute(authenticatedUserProvider.currentUserUuid(), request);
     }
 
     @GetMapping
     @Operation(summary = "List driver platforms")
-    public List<DriverPlatformResponse> list(Authentication authentication) {
-        return listDriverPlatformsUseCase.execute(authenticatedUserUuid(authentication));
+    public List<DriverPlatformResponse> list() {
+        return listDriverPlatformsUseCase.execute(authenticatedUserProvider.currentUserUuid());
     }
 
     @GetMapping("/{uuid}")
     @Operation(summary = "Find a driver platform")
-    public DriverPlatformResponse find(
-            Authentication authentication,
-            @PathVariable UUID uuid) {
-        return findDriverPlatformUseCase.execute(authenticatedUserUuid(authentication), uuid);
+    public DriverPlatformResponse find(@PathVariable UUID uuid) {
+        return findDriverPlatformUseCase.execute(authenticatedUserProvider.currentUserUuid(), uuid);
     }
 
     @PutMapping("/{uuid}")
     @Operation(summary = "Update a driver platform")
     public DriverPlatformResponse update(
-            Authentication authentication,
             @PathVariable UUID uuid,
             @Valid @RequestBody DriverPlatformRequest request) {
-        return updateDriverPlatformUseCase.execute(authenticatedUserUuid(authentication), uuid, request);
+        return updateDriverPlatformUseCase.execute(authenticatedUserProvider.currentUserUuid(), uuid, request);
     }
 
     @DeleteMapping("/{uuid}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Soft delete a driver platform")
-    public void delete(
-            Authentication authentication,
-            @PathVariable UUID uuid) {
-        deleteDriverPlatformUseCase.execute(authenticatedUserUuid(authentication), uuid);
-    }
-
-    private UUID authenticatedUserUuid(Authentication authentication) {
-        return UUID.fromString(authentication.getName());
+    public void delete(@PathVariable UUID uuid) {
+        deleteDriverPlatformUseCase.execute(authenticatedUserProvider.currentUserUuid(), uuid);
     }
 }
