@@ -111,6 +111,7 @@ FinancialTransaction represents a financial movement or financial record.
 | DRIVER | Transaction related to future Driver module activity. |
 | RECOVERY | Transaction related to future Recovery module activity. |
 | SYSTEM | Transaction generated or suggested by Atlas system behavior. |
+| IMPORT | Transaction imported from an external or automated source. |
 
 ## 6. Relationships
 
