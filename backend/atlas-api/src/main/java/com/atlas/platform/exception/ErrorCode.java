@@ -23,6 +23,12 @@ public enum ErrorCode {
     // Used when a finance transaction references a category that cannot receive new transactions.
     FINANCE_004("Financial category cannot receive transactions"),
 
+    // Used when a vehicle conflicts with an existing vehicle plate owned by the same user.
+    DRIVER_001("Vehicle already exists"),
+
+    // Used when a requested vehicle cannot be found for the authenticated user.
+    DRIVER_002("Vehicle not found"),
+
     // Used when request validation fails before business processing.
     VALIDATION_001("Validation failed"),
 
