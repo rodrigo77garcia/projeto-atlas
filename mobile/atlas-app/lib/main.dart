@@ -1,22 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'app/atlas_app.dart';
 
 void main() {
-  runApp(const AtlasApp());
-}
+  WidgetsFlutterBinding.ensureInitialized();
 
-class AtlasApp extends StatelessWidget {
-  const AtlasApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Atlas',
-      theme: ThemeData(useMaterial3: true),
-      home: const Scaffold(
-        body: Center(
-          child: Text('Atlas technical bootstrap'),
-        ),
-      ),
-    );
-  }
+  runApp(const ProviderScope(child: AtlasApp()));
 }
