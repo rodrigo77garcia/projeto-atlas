@@ -13,6 +13,15 @@ public interface FinancialTransactionRepository extends JpaRepository<FinancialT
 
     Optional<FinancialTransaction> findByUuidAndUserUuid(UUID uuid, UUID userUuid);
 
+    Optional<FinancialTransaction> findBySourceReferenceTypeAndSourceReferenceUuid(
+            String sourceReferenceType,
+            UUID sourceReferenceUuid);
+
+    boolean existsByUserUuidAndSourceReferenceTypeAndSourceReferenceUuid(
+            UUID userUuid,
+            String sourceReferenceType,
+            UUID sourceReferenceUuid);
+
     List<FinancialTransaction> findByUserUuidAndActiveTrueOrderByOccurredAtDesc(UUID userUuid);
 
     @Query(value = """

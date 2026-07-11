@@ -6,6 +6,7 @@ import com.atlas.domains.finance.application.mapper.FinancialCategoryMapper;
 import com.atlas.domains.finance.application.validator.FinancialCategoryValidator;
 import com.atlas.domains.finance.domain.entity.FinancialCategory;
 import com.atlas.domains.finance.domain.exception.FinancialCategoryNotFoundException;
+import com.atlas.domains.finance.domain.exception.TechnicalFinancialCategoryModificationException;
 import com.atlas.domains.finance.domain.repository.FinancialCategoryRepository;
 import java.time.Instant;
 import java.util.UUID;
@@ -32,6 +33,11 @@ public class UpdateFinancialCategoryUseCase {
     public FinancialCategoryResponse execute(UUID userUuid, UUID categoryUuid, FinancialCategoryRequest request) {
         FinancialCategory category = financialCategoryRepository.findByUuidAndUserUuid(categoryUuid, userUuid)
                 .orElseThrow(() -> new FinancialCategoryNotFoundException("Financial category was not found."));
+
+        if (category.getTechnicalCode() != null) {
+            throw new TechnicalFinancialCategoryModificationException(
+                    "Technical financial categories are managed by the system and cannot be updated.");
+        }
 
         financialCategoryValidator.validateUpdate(userUuid, categoryUuid, request);
 

@@ -1,5 +1,13 @@
 package com.atlas.domains.driver.api.controller;
 
+import com.atlas.domains.finance.application.listener.RideCompletedFinanceListener;
+import com.atlas.domains.finance.domain.entity.FinancialCategory;
+import com.atlas.domains.finance.domain.entity.FinancialTransaction;
+import com.atlas.domains.finance.domain.model.CategoryType;
+import com.atlas.domains.finance.domain.repository.FinancialCategoryRepository;
+import com.atlas.domains.finance.domain.repository.FinancialTransactionRepository;
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.hamcrest.Matchers.blankOrNullString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -26,6 +35,12 @@ class RideControllerIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private FinancialTransactionRepository financialTransactionRepository;
+
+    @Autowired
+    private FinancialCategoryRepository financialCategoryRepository;
 
     @Test
     void requiresJwtForRideEndpoints() throws Exception {
@@ -118,6 +133,73 @@ class RideControllerIntegrationTest {
                 .andExpect(jsonPath("$.status").value("COMPLETED"))
                 .andExpect(jsonPath("$.finishedAt").value("2026-07-10T12:30:00Z"))
                 .andExpect(jsonPath("$.grossAmount").value(60.00));
+    }
+
+    @Test
+    void completedRideGeneratesFinanceIncomeTransaction() throws Exception {
+        String token = registerAndLogin("ride-income-" + UUID.randomUUID() + "@example.com", "strong-password");
+        String userUuid = currentUserUuid(token);
+        String rideUuid = createRide(token, createVehicle(token), createPlatform(token));
+
+        mockMvc.perform(post("/api/v1/driver/rides/{uuid}/complete", rideUuid)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(completeRidePayload("2026-07-10T12:30:00Z", "15.00", "60.00", "4.00", "2.00")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"));
+
+        FinancialTransaction transaction = financialTransactionRepository
+                .findBySourceReferenceTypeAndSourceReferenceUuid(
+                        RideCompletedFinanceListener.RIDE_REFERENCE_TYPE,
+                        UUID.fromString(rideUuid))
+                .orElseThrow();
+
+        assertThat(transaction.getUserUuid()).isEqualTo(UUID.fromString(userUuid));
+        assertThat(transaction.getAmount()).isEqualByComparingTo(new BigDecimal("64.00"));
+        assertThat(transaction.getType().name()).isEqualTo("INCOME");
+        assertThat(transaction.getSource().name()).isEqualTo("DRIVER");
+        assertThat(transaction.getSourceEventId()).isNotNull();
+        FinancialCategory category = financialCategoryRepository.findByUuidAndUserUuid(
+                transaction.getCategoryUuid(),
+                UUID.fromString(userUuid)).orElseThrow();
+        assertThat(category.getTechnicalCode()).isEqualTo(RideCompletedFinanceListener.DRIVER_RIDE_INCOME_CODE);
+    }
+
+    @Test
+    void manualDriverRideIncomeCategoryDoesNotBlockTechnicalCategoryProvisioning() throws Exception {
+        String token = registerAndLogin("manual-same-name-ride-" + UUID.randomUUID() + "@example.com", "strong-password");
+        String userUuid = currentUserUuid(token);
+        financialCategoryRepository.save(manualCategory(UUID.fromString(userUuid), "Driver Ride Income"));
+        String rideUuid = createRide(token, createVehicle(token), createPlatform(token));
+
+        mockMvc.perform(post("/api/v1/driver/rides/{uuid}/complete", rideUuid)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(completeRidePayload("2026-07-10T12:30:00Z", "15.00", "60.00", "4.00", "2.00")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"));
+
+        assertThat(financialCategoryRepository.findByUserUuidAndTechnicalCode(
+                UUID.fromString(userUuid),
+                RideCompletedFinanceListener.DRIVER_RIDE_INCOME_CODE)).isPresent();
+        assertThat(financialTransactionRepository.findBySourceReferenceTypeAndSourceReferenceUuid(
+                RideCompletedFinanceListener.RIDE_REFERENCE_TYPE,
+                UUID.fromString(rideUuid))).isPresent();
+    }
+
+    @Test
+    void cancelledRideDoesNotGenerateFinanceTransaction() throws Exception {
+        String token = registerAndLogin("cancel-no-income-" + UUID.randomUUID() + "@example.com", "strong-password");
+        String rideUuid = createRide(token, createVehicle(token), createPlatform(token));
+
+        mockMvc.perform(post("/api/v1/driver/rides/{uuid}/cancel", rideUuid)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+
+        assertThat(financialTransactionRepository.findBySourceReferenceTypeAndSourceReferenceUuid(
+                RideCompletedFinanceListener.RIDE_REFERENCE_TYPE,
+                UUID.fromString(rideUuid))).isEmpty();
     }
 
     @Test
@@ -256,6 +338,17 @@ class RideControllerIntegrationTest {
         return loginResponse.replaceAll(".*\\\"accessToken\\\":\\\"([^\\\"]+)\\\".*", "$1");
     }
 
+    private String currentUserUuid(String token) throws Exception {
+        String response = mockMvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        return response.replaceAll(".*\\\"uuid\\\":\\\"([^\\\"]+)\\\".*", "$1");
+    }
+
     private String createVehicle(String token) throws Exception {
         String response = mockMvc.perform(post("/api/v1/driver/vehicles")
                         .header("Authorization", "Bearer " + token)
@@ -308,6 +401,22 @@ class RideControllerIntegrationTest {
                 .getContentAsString();
 
         return response.replaceAll(".*\\\"uuid\\\":\\\"([^\\\"]+)\\\".*", "$1");
+    }
+
+    private FinancialCategory manualCategory(UUID userUuid, String name) {
+        Instant now = Instant.now();
+        FinancialCategory category = new FinancialCategory();
+        category.setUuid(UUID.randomUUID());
+        category.setUserUuid(userUuid);
+        category.setName(name);
+        category.setType(CategoryType.INCOME);
+        category.setDescription("Manual category");
+        category.setIcon("category");
+        category.setColor("#3366FF");
+        category.setActive(true);
+        category.setCreatedAt(now);
+        category.setUpdatedAt(now);
+        return category;
     }
 
     private String ridePayload(

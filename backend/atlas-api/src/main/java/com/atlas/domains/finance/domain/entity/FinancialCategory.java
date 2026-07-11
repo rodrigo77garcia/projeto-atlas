@@ -34,6 +34,9 @@ public class FinancialCategory {
     @Column(length = 100)
     private String color;
 
+    @Column(length = 100)
+    private String technicalCode;
+
     @Column(nullable = false)
     private Boolean active;
 
@@ -92,6 +95,14 @@ public class FinancialCategory {
 
     public void setColor(String color) {
         this.color = color;
+    }
+
+    public String getTechnicalCode() {
+        return technicalCode;
+    }
+
+    public void setTechnicalCode(String technicalCode) {
+        this.technicalCode = technicalCode;
     }
 
     public Boolean getActive() {

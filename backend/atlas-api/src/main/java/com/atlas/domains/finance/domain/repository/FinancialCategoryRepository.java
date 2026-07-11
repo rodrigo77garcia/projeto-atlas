@@ -10,9 +10,11 @@ public interface FinancialCategoryRepository extends JpaRepository<FinancialCate
 
     Optional<FinancialCategory> findByUuidAndUserUuid(UUID uuid, UUID userUuid);
 
+    Optional<FinancialCategory> findByUserUuidAndTechnicalCode(UUID userUuid, String technicalCode);
+
     List<FinancialCategory> findByUserUuidAndActiveTrueOrderByNameAsc(UUID userUuid);
 
-    boolean existsByUserUuidAndNameIgnoreCase(UUID userUuid, String name);
+    boolean existsByUserUuidAndNameIgnoreCaseAndTechnicalCodeIsNull(UUID userUuid, String name);
 
-    boolean existsByUserUuidAndNameIgnoreCaseAndUuidNot(UUID userUuid, String name, UUID uuid);
+    boolean existsByUserUuidAndNameIgnoreCaseAndTechnicalCodeIsNullAndUuidNot(UUID userUuid, String name, UUID uuid);
 }

@@ -23,6 +23,9 @@ public enum ErrorCode {
     // Used when a finance transaction references a category that cannot receive new transactions.
     FINANCE_004("Financial category cannot receive transactions"),
 
+    // Used when a system-managed finance category is modified through the public CRUD flow.
+    FINANCE_005("Technical financial category cannot be modified"),
+
     // Used when a vehicle conflicts with an existing vehicle plate owned by the same user.
     DRIVER_001("Vehicle already exists"),
 

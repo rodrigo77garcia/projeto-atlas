@@ -16,13 +16,15 @@ public class FinancialCategoryValidator {
     }
 
     public void validateCreate(UUID userUuid, FinancialCategoryRequest request) {
-        if (financialCategoryRepository.existsByUserUuidAndNameIgnoreCase(userUuid, request.name())) {
+        if (financialCategoryRepository.existsByUserUuidAndNameIgnoreCaseAndTechnicalCodeIsNull(
+                userUuid,
+                request.name())) {
             throw new FinancialCategoryAlreadyExistsException("A financial category with this name already exists.");
         }
     }
 
     public void validateUpdate(UUID userUuid, UUID categoryUuid, FinancialCategoryRequest request) {
-        if (financialCategoryRepository.existsByUserUuidAndNameIgnoreCaseAndUuidNot(
+        if (financialCategoryRepository.existsByUserUuidAndNameIgnoreCaseAndTechnicalCodeIsNullAndUuidNot(
                 userUuid,
                 request.name(),
                 categoryUuid)) {

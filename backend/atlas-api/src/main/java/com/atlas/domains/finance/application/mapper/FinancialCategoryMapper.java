@@ -13,6 +13,7 @@ public interface FinancialCategoryMapper {
     @Mapping(target = "uuid", ignore = true)
     @Mapping(target = "active", ignore = true)
     @Mapping(target = "userUuid", ignore = true)
+    @Mapping(target = "technicalCode", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     FinancialCategory toEntity(FinancialCategoryRequest request);
@@ -22,6 +23,7 @@ public interface FinancialCategoryMapper {
     @Mapping(target = "uuid", ignore = true)
     @Mapping(target = "active", ignore = true)
     @Mapping(target = "userUuid", ignore = true)
+    @Mapping(target = "technicalCode", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     void updateEntity(FinancialCategoryRequest request, @MappingTarget FinancialCategory category);

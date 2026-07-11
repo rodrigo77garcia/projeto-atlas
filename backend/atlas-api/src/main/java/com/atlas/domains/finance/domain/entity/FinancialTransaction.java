@@ -43,6 +43,13 @@ public class FinancialTransaction {
     @Column(length = 255)
     private String description;
 
+    @Column(length = 50)
+    private String sourceReferenceType;
+
+    private UUID sourceReferenceUuid;
+
+    private UUID sourceEventId;
+
     @Column(nullable = false)
     private Boolean active;
 
@@ -114,6 +121,30 @@ public class FinancialTransaction {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getSourceReferenceType() {
+        return sourceReferenceType;
+    }
+
+    public void setSourceReferenceType(String sourceReferenceType) {
+        this.sourceReferenceType = sourceReferenceType;
+    }
+
+    public UUID getSourceReferenceUuid() {
+        return sourceReferenceUuid;
+    }
+
+    public void setSourceReferenceUuid(UUID sourceReferenceUuid) {
+        this.sourceReferenceUuid = sourceReferenceUuid;
+    }
+
+    public UUID getSourceEventId() {
+        return sourceEventId;
+    }
+
+    public void setSourceEventId(UUID sourceEventId) {
+        this.sourceEventId = sourceEventId;
     }
 
     public Boolean getActive() {

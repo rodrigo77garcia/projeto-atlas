@@ -12,6 +12,9 @@ public interface FinancialTransactionMapper {
 
     @Mapping(target = "uuid", ignore = true)
     @Mapping(target = "userUuid", ignore = true)
+    @Mapping(target = "sourceReferenceType", ignore = true)
+    @Mapping(target = "sourceReferenceUuid", ignore = true)
+    @Mapping(target = "sourceEventId", ignore = true)
     @Mapping(target = "active", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
@@ -21,6 +24,9 @@ public interface FinancialTransactionMapper {
 
     @Mapping(target = "uuid", ignore = true)
     @Mapping(target = "userUuid", ignore = true)
+    @Mapping(target = "sourceReferenceType", ignore = true)
+    @Mapping(target = "sourceReferenceUuid", ignore = true)
+    @Mapping(target = "sourceEventId", ignore = true)
     @Mapping(target = "active", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)

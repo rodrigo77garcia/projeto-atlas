@@ -1,5 +1,10 @@
 package com.atlas.domains.finance.api.controller;
 
+import com.atlas.domains.finance.application.listener.RideCompletedFinanceListener;
+import com.atlas.domains.finance.domain.entity.FinancialCategory;
+import com.atlas.domains.finance.domain.model.CategoryType;
+import com.atlas.domains.finance.domain.repository.FinancialCategoryRepository;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +31,9 @@ class FinancialCategoryControllerIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private FinancialCategoryRepository financialCategoryRepository;
 
     @Test
     void requiresJwtForFinancialCategoryEndpoints() throws Exception {
@@ -124,6 +132,48 @@ class FinancialCategoryControllerIntegrationTest {
     }
 
     @Test
+    void allowsManualCategoryWithSameNameAsTechnicalCategory() throws Exception {
+        String token = registerAndLogin("manual-technical-" + UUID.randomUUID() + "@example.com", "strong-password");
+        UUID userUuid = UUID.fromString(currentUserUuid(token));
+        financialCategoryRepository.save(technicalCategory(userUuid, "Driver Ride Income"));
+
+        mockMvc.perform(post("/api/v1/finance/categories")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(categoryPayload("Driver Ride Income", "INCOME")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Driver Ride Income"));
+    }
+
+    @Test
+    void doesNotUpdateTechnicalCategoryThroughCrud() throws Exception {
+        String token = registerAndLogin("update-technical-" + UUID.randomUUID() + "@example.com", "strong-password");
+        UUID userUuid = UUID.fromString(currentUserUuid(token));
+        FinancialCategory technicalCategory = financialCategoryRepository.save(
+                technicalCategory(userUuid, "Driver Ride Income"));
+
+        mockMvc.perform(put("/api/v1/finance/categories/{uuid}", technicalCategory.getUuid())
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(categoryPayload("Changed", "EXPENSE")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("FINANCE_005"));
+    }
+
+    @Test
+    void doesNotSoftDeleteTechnicalCategoryThroughCrud() throws Exception {
+        String token = registerAndLogin("delete-technical-" + UUID.randomUUID() + "@example.com", "strong-password");
+        UUID userUuid = UUID.fromString(currentUserUuid(token));
+        FinancialCategory technicalCategory = financialCategoryRepository.save(
+                technicalCategory(userUuid, "Driver Ride Income"));
+
+        mockMvc.perform(delete("/api/v1/finance/categories/{uuid}", technicalCategory.getUuid())
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("FINANCE_005"));
+    }
+
+    @Test
     void validatesRequiredFields() throws Exception {
         String token = registerAndLogin("validation-" + UUID.randomUUID() + "@example.com", "strong-password");
 
@@ -168,6 +218,34 @@ class FinancialCategoryControllerIntegrationTest {
                 .getContentAsString();
 
         return loginResponse.replaceAll(".*\\\"accessToken\\\":\\\"([^\\\"]+)\\\".*", "$1");
+    }
+
+    private String currentUserUuid(String token) throws Exception {
+        String response = mockMvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        return response.replaceAll(".*\\\"uuid\\\":\\\"([^\\\"]+)\\\".*", "$1");
+    }
+
+    private FinancialCategory technicalCategory(UUID userUuid, String name) {
+        Instant now = Instant.now();
+        FinancialCategory category = new FinancialCategory();
+        category.setUuid(UUID.randomUUID());
+        category.setUserUuid(userUuid);
+        category.setName(name);
+        category.setType(CategoryType.INCOME);
+        category.setDescription("Technical category");
+        category.setIcon("car");
+        category.setColor("#2563EB");
+        category.setTechnicalCode(RideCompletedFinanceListener.DRIVER_RIDE_INCOME_CODE);
+        category.setActive(true);
+        category.setCreatedAt(now);
+        category.setUpdatedAt(now);
+        return category;
     }
 
     private String categoryPayload(String name, String type) {
