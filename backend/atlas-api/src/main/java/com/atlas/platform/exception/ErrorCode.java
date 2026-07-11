@@ -44,6 +44,9 @@ public enum ErrorCode {
     // Used when a requested fuel record cannot be found for the authenticated user.
     DRIVER_007("Fuel record not found"),
 
+    // Used when a requested maintenance record cannot be found for the authenticated user.
+    DRIVER_008("Maintenance record not found"),
+
     // Used when request validation fails before business processing.
     VALIDATION_001("Validation failed"),
 
