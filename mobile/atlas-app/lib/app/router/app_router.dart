@@ -8,6 +8,12 @@ import '../../features/auth/presentation/providers/auth_controller.dart';
 import '../../features/auth/presentation/providers/auth_state.dart';
 import '../../features/dashboard/presentation/pages/home_page.dart';
 import '../../features/dashboard/presentation/pages/splash_page.dart';
+import '../../features/driver/presentation/pages/driver_page.dart';
+import '../../features/finance/presentation/pages/finance_page.dart';
+import '../../features/profile/presentation/pages/profile_page.dart';
+import '../../shared/widgets/authenticated_shell.dart';
+
+final appInitialLocationProvider = Provider<String>((ref) => '/');
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshListenable = AuthRouterRefresh(ref);
@@ -15,7 +21,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refreshListenable.dispose);
 
   return GoRouter(
-    initialLocation: '/',
+    initialLocation: ref.watch(appInitialLocationProvider),
     refreshListenable: refreshListenable,
     redirect: (context, state) {
       final authState = refreshListenable.authState;
@@ -24,7 +30,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       if (authState.status == AuthStatus.initial ||
           authState.status == AuthStatus.loading) {
-        return location == '/' ? null : '/';
+        return null;
       }
 
       if (authState.isAuthenticated) {
@@ -53,10 +59,48 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'register',
         builder: (context, state) => const RegisterPage(),
       ),
-      GoRoute(
-        path: '/home',
-        name: 'home',
-        builder: (context, state) => const HomePage(),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return AuthenticatedShell(navigationShell: navigationShell);
+        },
+        branches: <StatefulShellBranch>[
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/home',
+                name: 'home',
+                builder: (context, state) => const HomePage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/finance',
+                name: 'finance',
+                builder: (context, state) => const FinancePage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/driver',
+                name: 'driver',
+                builder: (context, state) => const DriverPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(
+                path: '/profile',
+                name: 'profile',
+                builder: (context, state) => const ProfilePage(),
+              ),
+            ],
+          ),
+        ],
       ),
     ],
   );

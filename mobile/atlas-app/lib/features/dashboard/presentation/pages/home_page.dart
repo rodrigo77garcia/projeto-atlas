@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/presentation/providers/auth_controller.dart';
+import '../../../../shared/widgets/page_header.dart';
+import '../../../../shared/widgets/section_card.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -11,80 +13,66 @@ class HomePage extends ConsumerWidget {
     final authState = ref.watch(authControllerProvider);
     final user = authState.user;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Atlas'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: 'Logout',
-            onPressed: () => ref.read(authControllerProvider.notifier).logout(),
-            icon: const Icon(Icons.logout),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text(
-                    user == null ? 'Welcome' : 'Welcome, ${user.name}',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 16),
-                  _UserInfoRow(
-                    label: 'Email',
-                    value: user?.email ?? '-',
-                  ),
-                  const SizedBox(height: 8),
-                  _UserInfoRow(
-                    label: 'Status',
-                    value: user?.enabled == true ? 'Active' : 'Inactive',
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton.icon(
-                    onPressed: () =>
-                        ref.read(authControllerProvider.notifier).logout(),
-                    icon: const Icon(Icons.logout),
-                    label: const Text('Logout'),
-                  ),
-                ],
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1120),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              PageHeader(
+                title:
+                    user == null ? 'Welcome to Atlas' : 'Welcome, ${user.name}',
+                subtitle:
+                    'Your financial decision support workspace is being prepared.',
               ),
-            ),
+              const SizedBox(height: 24),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final cardWidth = constraints.maxWidth >= 900
+                      ? (constraints.maxWidth - 32) / 3
+                      : constraints.maxWidth;
+
+                  return Wrap(
+                    spacing: 16,
+                    runSpacing: 16,
+                    children: <Widget>[
+                      SizedBox(
+                        width: cardWidth,
+                        child: const SectionCard(
+                          icon: Icons.account_balance_wallet_outlined,
+                          title: 'Financial Summary',
+                          description:
+                              'Income, expenses, and balance will appear here after the Finance module is connected.',
+                        ),
+                      ),
+                      SizedBox(
+                        width: cardWidth,
+                        child: const SectionCard(
+                          icon: Icons.directions_car_outlined,
+                          title: 'Driver Summary',
+                          description:
+                              'Vehicles, rides, fuel, and maintenance indicators will appear in future Driver sprints.',
+                        ),
+                      ),
+                      SizedBox(
+                        width: cardWidth,
+                        child: const SectionCard(
+                          icon: Icons.psychology_outlined,
+                          title: 'Insights',
+                          description:
+                              'Decision support insights will be introduced when analytics and AI features are ready.',
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _UserInfoRow extends StatelessWidget {
-  const _UserInfoRow({
-    required this.label,
-    required this.value,
-  });
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        SizedBox(
-          width: 80,
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-        ),
-        Expanded(child: Text(value)),
-      ],
     );
   }
 }

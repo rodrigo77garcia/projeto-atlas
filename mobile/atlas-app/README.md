@@ -2,7 +2,7 @@
 
 Atlas App is the Flutter client for the Atlas Financial Decision Support platform.
 
-The current mobile foundation includes the authentication flow against the Atlas backend using JWT Bearer tokens, Riverpod, GoRouter, Dio, Flutter Secure Storage, and Material 3.
+The current mobile foundation includes the authentication flow against the Atlas backend using JWT Bearer tokens, Riverpod, GoRouter, Dio, Flutter Secure Storage, Material 3, and the initial authenticated application shell.
 
 ## Requirements
 
@@ -100,6 +100,31 @@ On startup, the app checks for a stored token.
 
 Logout removes the stored access token and redirects to `/login`.
 
+## Authenticated Area
+
+Authenticated users enter a permanent shell that separates navigation, layout, and feature content.
+
+```text
+lib/
+  app/
+    router/
+  core/
+    constants/
+  features/
+    dashboard/
+    finance/
+    driver/
+    profile/
+  shared/
+    widgets/
+      authenticated_shell.dart
+      empty_state_card.dart
+      page_header.dart
+      section_card.dart
+```
+
+The shell is implemented with `StatefulShellRoute.indexedStack` so each main destination has an independent navigation branch and can be reached directly by URL on Flutter Web.
+
 ## Routes
 
 | Route | Access |
@@ -107,15 +132,50 @@ Logout removes the stored access token and redirects to `/login`.
 | `/` | Splash/session initialization |
 | `/login` | Public when unauthenticated |
 | `/register` | Public when unauthenticated |
-| `/home` | Requires authentication |
+| `/home` | Authenticated Dashboard |
+| `/finance` | Authenticated Finance placeholder |
+| `/driver` | Authenticated Driver placeholder |
+| `/profile` | Authenticated Profile |
 
 Authenticated users are redirected away from `/login` and `/register` to `/home`.
+Unauthenticated users are redirected to `/login` when trying to access protected routes.
+
+## Main Destinations
+
+| Destination | Route | Current Scope |
+|---|---|---|
+| Dashboard | `/home` | Greeting and foundation cards for Financial Summary, Driver Summary, and Insights |
+| Finance | `/finance` | Placeholder sections for Summary, Categories, and Transactions |
+| Driver | `/driver` | Placeholder sections for Vehicles, Platforms, Rides, Fuel, and Maintenance |
+| Profile | `/profile` | Real authenticated user data and logout |
+
+No Finance or Driver API calls are made by the mobile app in this stage.
+
+## Responsive Navigation
+
+The authenticated shell switches navigation by width:
+
+| Width | Navigation |
+|---|---|
+| `< 800` | Bottom `NavigationBar` |
+| `>= 800` | Side `NavigationRail` |
+
+The breakpoint is centralized in `core/constants/layout_breakpoints.dart`.
 
 ## Run On Web
 
 ```bash
 flutter pub get
 flutter run -d chrome --dart-define=ATLAS_API_BASE_URL=http://localhost:8080
+```
+
+Direct web URLs are supported after authentication:
+
+```text
+http://localhost:<port>/home
+http://localhost:<port>/finance
+http://localhost:<port>/driver
+http://localhost:<port>/profile
 ```
 
 ## Run On Android Emulator
@@ -141,6 +201,14 @@ flutter build web --dart-define=ATLAS_API_BASE_URL=http://localhost:8080
 - No biometric authentication.
 - No social login.
 - No offline cache.
-- No Finance or Driver UI.
-- No dashboard functionality beyond showing authenticated user data.
+- No Finance or Driver endpoint consumption.
+- No charts, filters, pagination, or CRUD screens.
+- No financial values are displayed until backend-backed feature screens are implemented.
 - No API calls outside authentication.
+
+## Next Modules
+
+- Finance mobile screens.
+- Driver mobile screens.
+- Dashboard analytics integration.
+- Mobile validation for authenticated data entry flows.

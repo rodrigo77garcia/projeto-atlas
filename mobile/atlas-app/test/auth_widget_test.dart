@@ -1,4 +1,5 @@
 import 'package:atlas_app/app/atlas_app.dart';
+import 'package:atlas_app/app/router/app_router.dart';
 import 'package:atlas_app/features/auth/domain/entities/authenticated_user.dart';
 import 'package:atlas_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:atlas_app/features/auth/presentation/providers/auth_providers.dart';
@@ -52,8 +53,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Welcome, Ana Atlas'), findsOneWidget);
-    expect(find.text('ana@atlas.com'), findsOneWidget);
-    expect(find.text('Active'), findsOneWidget);
+    expect(find.text('Financial Summary'), findsOneWidget);
+    expect(find.text('Driver Summary'), findsOneWidget);
+    expect(find.text('Insights'), findsOneWidget);
   });
 
   testWidgets('navigation protects home for unauthenticated user',
@@ -100,11 +102,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Welcome, Ana Atlas'), findsOneWidget);
-    expect(find.text('ana@atlas.com'), findsOneWidget);
+    expect(find.text('Financial Summary'), findsOneWidget);
   });
 
   testWidgets('logout returns authenticated user to login', (tester) async {
     await _pumpApp(tester, FakeAuthRepository(hasToken: true));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(FilledButton, 'Logout'));
@@ -117,12 +122,22 @@ void main() {
 
 Future<void> _pumpApp(
   WidgetTester tester,
-  AuthRepository repository,
-) async {
+  AuthRepository repository, {
+  String initialLocation = '/',
+  Size? size,
+}) async {
+  if (size != null) {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
+
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         authRepositoryProvider.overrideWithValue(repository),
+        appInitialLocationProvider.overrideWithValue(initialLocation),
       ],
       child: const AtlasApp(),
     ),
