@@ -53,6 +53,36 @@ void main() {
     expect(await tokenStorage.readAccessToken(), isNull);
     expect(notified, isTrue);
   });
+
+  test('refreshes and retries once after protected request returns 401', () async {
+    final tokenStorage = InMemoryTokenStorage()
+      ..token = 'expired-token'
+      ..refreshToken = 'refresh-token';
+    final retryClient = Dio(BaseOptions(baseUrl: 'http://localhost:8080'))
+      ..httpClientAdapter = _SuccessfulRetryAdapter();
+    var refreshCalls = 0;
+    var notified = false;
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost:8080'))
+      ..interceptors.add(AuthInterceptor(
+        tokenStorage: tokenStorage,
+        retryClient: retryClient,
+        refreshAccessToken: () async {
+          refreshCalls += 1;
+          tokenStorage.token = 'renewed-token';
+          return 'renewed-token';
+        },
+        onUnauthorized: () async => notified = true,
+      ))
+      ..httpClientAdapter = _UnauthorizedAdapter();
+
+    final response = await dio.get<String>('/api/v1/auth/me');
+
+    expect(response.statusCode, 200);
+    expect(response.data, '"recovered"');
+    expect(refreshCalls, 1);
+    expect(notified, isFalse);
+    expect(await tokenStorage.readAccessToken(), 'renewed-token');
+  });
 }
 
 Dio _dioWith(
@@ -89,8 +119,23 @@ class _UnauthorizedAdapter implements HttpClientAdapter {
   }
 }
 
+class _SuccessfulRetryAdapter implements HttpClientAdapter {
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options,
+      Stream<List<int>>? requestStream, Future<void>? cancelFuture) async {
+    expect(options.headers['Authorization'], 'Bearer renewed-token');
+    expect(options.extra['atlasRetried'], isTrue);
+    return ResponseBody.fromString('"recovered"', 200,
+        headers: {Headers.contentTypeHeader: ['application/json']});
+  }
+}
+
 class InMemoryTokenStorage implements TokenStorage {
   String? token;
+  String? refreshToken;
 
   @override
   Future<void> clearAccessToken() async {
@@ -105,5 +150,23 @@ class InMemoryTokenStorage implements TokenStorage {
   @override
   Future<void> saveAccessToken(String token) async {
     this.token = token;
+  }
+
+  @override
+  Future<void> saveRefreshToken(String token) async {
+    refreshToken = token;
+  }
+
+  @override
+  Future<String?> readRefreshToken() async => refreshToken;
+  @override
+  Future<void> clearRefreshToken() async {
+    refreshToken = null;
+  }
+
+  @override
+  Future<void> clearTokens() async {
+    token = null;
+    refreshToken = null;
   }
 }

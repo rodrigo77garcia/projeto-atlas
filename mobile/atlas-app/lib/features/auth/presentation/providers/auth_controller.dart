@@ -109,4 +109,26 @@ class AuthController extends Notifier<AuthState> {
     await ref.read(authRepositoryProvider).logout();
     state = const AuthState.unauthenticated();
   }
+
+  Future<String?> updateProfile(
+      {required String name, required String email}) async {
+    final current = state.user;
+    state = AuthState.loading(user: current);
+    try {
+      final user = await ref
+          .read(authRepositoryProvider)
+          .updateProfile(name: name, email: email);
+      state = AuthState.authenticated(user);
+      return null;
+    } on AppException catch (exception) {
+      state = AuthState.failure(
+          message: exception.message, code: exception.code, user: current);
+      return exception.message;
+    } catch (_) {
+      const message = 'Unable to update profile. Please try again.';
+      state = AuthState.failure(
+          message: message, code: 'PROFILE_UPDATE_FAILED', user: current);
+      return message;
+    }
+  }
 }

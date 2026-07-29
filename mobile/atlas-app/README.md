@@ -2,7 +2,9 @@
 
 Atlas App is the Flutter client for the Atlas Financial Decision Support platform.
 
-The current mobile foundation includes the authentication flow against the Atlas backend using JWT Bearer tokens, Riverpod, GoRouter, Dio, Flutter Secure Storage, Material 3, and the initial authenticated application shell.
+The app includes rotating JWT sessions, Riverpod, GoRouter, Dio, Flutter Secure
+Storage, Material 3, an authenticated responsive shell, Finance, Driver,
+Dashboard and editable Profile features.
 
 ## Requirements
 
@@ -95,10 +97,11 @@ On startup, the app checks for a stored token.
 
 - No token: user is sent to `/login`.
 - Valid token: app calls `/api/v1/auth/me` and sends the user to `/home`.
-- HTTP 401: stored token is removed and the user is sent to `/login`.
+- HTTP 401: the refresh token is rotated and the request is retried once; a
+  failed refresh clears the session and redirects to `/login`.
 - Temporary network failure: the app reports a recoverable failure without automatically deleting a stored token.
 
-Logout removes the stored access token and redirects to `/login`.
+Logout revokes the refresh token, clears both tokens and redirects to `/login`.
 
 ## Authenticated Area
 
@@ -133,8 +136,8 @@ The shell is implemented with `StatefulShellRoute.indexedStack` so each main des
 | `/login` | Public when unauthenticated |
 | `/register` | Public when unauthenticated |
 | `/home` | Authenticated Dashboard |
-| `/finance` | Authenticated Finance placeholder |
-| `/driver` | Authenticated Driver placeholder |
+| `/finance` | Authenticated Finance workspace |
+| `/driver` | Authenticated Driver operations |
 | `/profile` | Authenticated Profile |
 
 Authenticated users are redirected away from `/login` and `/register` to `/home`.
@@ -144,12 +147,56 @@ Unauthenticated users are redirected to `/login` when trying to access protected
 
 | Destination | Route | Current Scope |
 |---|---|---|
-| Dashboard | `/home` | Greeting and foundation cards for Financial Summary, Driver Summary, and Insights |
-| Finance | `/finance` | Placeholder sections for Summary, Categories, and Transactions |
-| Driver | `/driver` | Placeholder sections for Vehicles, Platforms, Rides, Fuel, and Maintenance |
-| Profile | `/profile` | Real authenticated user data and logout |
+| Dashboard | `/home` | Financial and operational KPIs and insights |
+| Finance | `/finance` | Accounts, categories, transactions and analytics |
+| Driver | `/driver` | Vehicles, platforms, rides, fuel and maintenance CRUD |
+| Profile | `/profile` | Identity, work context and logout |
 
-No Finance or Driver API calls are made by the mobile app in this stage.
+Finance category API calls are authenticated with the same JWT interceptor used by the rest of the app.
+
+## Finance Categories
+
+The Finance feature follows the same layered structure used by Authentication:
+
+```text
+features/finance/
+  data/
+    datasource/
+    models/
+    repositories/
+  domain/
+    entities/
+    enums/
+    repositories/
+  presentation/
+    pages/
+    providers/
+    widgets/
+```
+
+The app uses these backend endpoints:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/finance/categories` | List active categories |
+| `GET` | `/api/v1/finance/categories/{uuid}` | Load a single category |
+| `POST` | `/api/v1/finance/categories` | Create a category |
+| `PUT` | `/api/v1/finance/categories/{uuid}` | Update a category |
+| `DELETE` | `/api/v1/finance/categories/{uuid}` | Soft delete a category |
+
+The category form supports:
+
+- `name`
+- `type`
+- `description`
+- `icon`
+- `color`
+
+The request never sends `userUuid`; ownership is resolved by the backend from the authenticated user.
+
+Deletion is presented as deactivation because the backend performs a soft delete. The active list is updated locally after successful create, update, or delete operations.
+
+System-managed technical categories are protected by the backend. If the API returns `FINANCE_005`, the mobile app shows a safe user-facing message and does not attempt to bypass the rule.
 
 ## Responsive Navigation
 
@@ -200,11 +247,9 @@ flutter build web --dart-define=ATLAS_API_BASE_URL=http://localhost:8080
 - No refresh token.
 - No biometric authentication.
 - No social login.
-- No offline cache.
-- No Finance or Driver endpoint consumption.
-- No charts, filters, pagination, or CRUD screens.
-- No financial values are displayed until backend-backed feature screens are implemented.
-- No API calls outside authentication.
+- No Finance transactions, accounts, analytics, charts, filters, or pagination.
+- No Driver endpoint consumption.
+- No offline cache or synchronization.
 
 ## Next Modules
 

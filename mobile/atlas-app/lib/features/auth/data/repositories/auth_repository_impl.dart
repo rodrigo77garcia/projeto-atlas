@@ -28,7 +28,7 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       return await login(email: email, password: password);
     } catch (_) {
-      await _tokenStorage.clearAccessToken();
+      await _tokenStorage.clearTokens();
       rethrow;
     }
   }
@@ -43,11 +43,12 @@ class AuthRepositoryImpl implements AuthRepository {
     );
 
     await _tokenStorage.saveAccessToken(response.accessToken);
+    await _tokenStorage.saveRefreshToken(response.refreshToken);
 
     try {
       return await _remoteDataSource.getCurrentUser();
     } catch (_) {
-      await _tokenStorage.clearAccessToken();
+      await _tokenStorage.clearTokens();
       rethrow;
     }
   }
@@ -58,8 +59,15 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<void> logout() {
-    return _tokenStorage.clearAccessToken();
+  Future<void> logout() async {
+    final refreshToken = await _tokenStorage.readRefreshToken();
+    try {
+      if (refreshToken != null && refreshToken.isNotEmpty) {
+        await _remoteDataSource.logout(refreshToken);
+      }
+    } finally {
+      await _tokenStorage.clearTokens();
+    }
   }
 
   @override
@@ -67,4 +75,9 @@ class AuthRepositoryImpl implements AuthRepository {
     final token = await _tokenStorage.readAccessToken();
     return token != null && token.isNotEmpty;
   }
+
+  @override
+  Future<AuthenticatedUser> updateProfile(
+          {required String name, required String email}) =>
+      _remoteDataSource.updateProfile(name: name, email: email);
 }

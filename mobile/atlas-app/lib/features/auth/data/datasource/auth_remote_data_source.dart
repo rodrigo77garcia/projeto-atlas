@@ -35,10 +35,41 @@ class AuthRemoteDataSource {
     }
   }
 
+  Future<LoginResponse> refresh(String refreshToken) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+          '/api/v1/auth/refresh',
+          data: <String, String>{'refreshToken': refreshToken});
+      return LoginResponse.fromJson(response.data!);
+    } on DioException catch (exception) {
+      throw ErrorMapper.fromDioException(exception);
+    }
+  }
+
+  Future<void> logout(String refreshToken) async {
+    try {
+      await _dio.post<void>('/api/v1/auth/logout',
+          data: <String, String>{'refreshToken': refreshToken});
+    } on DioException catch (exception) {
+      throw ErrorMapper.fromDioException(exception);
+    }
+  }
+
   Future<AuthenticatedUserModel> getCurrentUser() async {
     try {
       final response = await _dio.get<Map<String, dynamic>>('/api/v1/auth/me');
 
+      return AuthenticatedUserModel.fromJson(response.data!);
+    } on DioException catch (exception) {
+      throw ErrorMapper.fromDioException(exception);
+    }
+  }
+
+  Future<AuthenticatedUserModel> updateProfile(
+      {required String name, required String email}) async {
+    try {
+      final response = await _dio.put<Map<String, dynamic>>('/api/v1/auth/me',
+          data: <String, String>{'name': name, 'email': email});
       return AuthenticatedUserModel.fromJson(response.data!);
     } on DioException catch (exception) {
       throw ErrorMapper.fromDioException(exception);

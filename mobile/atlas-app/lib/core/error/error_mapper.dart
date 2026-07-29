@@ -66,6 +66,8 @@ class ErrorMapper {
       'IDENTITY_001' => 'A user with this email already exists.',
       'IDENTITY_002' => 'Invalid email or password.',
       'IDENTITY_003' => 'Invalid email or password.',
+      'FINANCE_005' =>
+        'This system category is managed by Atlas and cannot be changed here.',
       'VALIDATION_001' => error.message,
       _ => error.message.isNotEmpty ? error.message : 'Unexpected error.',
     };

@@ -20,6 +20,7 @@ void main() {
 
     expect(user.email, 'ana@atlas.com');
     expect(await tokenStorage.readAccessToken(), 'valid-token');
+    expect(await tokenStorage.readRefreshToken(), 'valid-refresh-token');
   });
 
   test('invalid login does not save token', () async {
@@ -56,6 +57,7 @@ void main() {
   test('logout removes token', () async {
     final tokenStorage = InMemoryTokenStorage();
     await tokenStorage.saveAccessToken('valid-token');
+    await tokenStorage.saveRefreshToken('valid-refresh-token');
     final repository = AuthRepositoryImpl(
       remoteDataSource: AuthRemoteDataSource(_dioForSuccessfulAuth()),
       tokenStorage: tokenStorage,
@@ -96,6 +98,7 @@ class _SuccessfulAuthInterceptor extends Interceptor {
           statusCode: 200,
           data: <String, dynamic>{
             'accessToken': 'valid-token',
+            'refreshToken': 'valid-refresh-token',
             'tokenType': 'Bearer',
             'expiresIn': 3600,
           },
@@ -117,6 +120,10 @@ class _SuccessfulAuthInterceptor extends Interceptor {
           },
         ),
       );
+      return;
+    }
+    if (options.path == '/api/v1/auth/logout') {
+      handler.resolve(Response<void>(requestOptions: options, statusCode: 204));
       return;
     }
 
@@ -150,6 +157,7 @@ class _InvalidLoginInterceptor extends Interceptor {
 
 class InMemoryTokenStorage implements TokenStorage {
   String? token;
+  String? refreshToken;
 
   @override
   Future<void> clearAccessToken() async {
@@ -164,5 +172,23 @@ class InMemoryTokenStorage implements TokenStorage {
   @override
   Future<void> saveAccessToken(String token) async {
     this.token = token;
+  }
+
+  @override
+  Future<void> saveRefreshToken(String token) async {
+    refreshToken = token;
+  }
+
+  @override
+  Future<String?> readRefreshToken() async => refreshToken;
+  @override
+  Future<void> clearRefreshToken() async {
+    refreshToken = null;
+  }
+
+  @override
+  Future<void> clearTokens() async {
+    token = null;
+    refreshToken = null;
   }
 }

@@ -17,4 +17,6 @@ abstract interface class AuthRepository {
   Future<void> logout();
 
   Future<bool> hasStoredToken();
+  Future<AuthenticatedUser> updateProfile(
+      {required String name, required String email});
 }

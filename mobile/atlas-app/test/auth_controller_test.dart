@@ -103,6 +103,12 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthenticatedUser> updateProfile(
+          {required String name, required String email}) async =>
+      AuthenticatedUser(
+          uuid: user.uuid, name: name, email: email, enabled: user.enabled);
+
+  @override
   Future<AuthenticatedUser> login({
     required String email,
     required String password,

@@ -4,4 +4,8 @@ abstract interface class TokenStorage {
   Future<String?> readAccessToken();
 
   Future<void> clearAccessToken();
+  Future<void> saveRefreshToken(String token);
+  Future<String?> readRefreshToken();
+  Future<void> clearRefreshToken();
+  Future<void> clearTokens();
 }

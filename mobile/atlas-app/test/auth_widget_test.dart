@@ -3,6 +3,9 @@ import 'package:atlas_app/app/router/app_router.dart';
 import 'package:atlas_app/features/auth/domain/entities/authenticated_user.dart';
 import 'package:atlas_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:atlas_app/features/auth/presentation/providers/auth_providers.dart';
+import 'package:atlas_app/features/profile/domain/entities/driver_profile.dart';
+import 'package:atlas_app/features/profile/domain/repositories/profile_repository.dart';
+import 'package:atlas_app/features/profile/presentation/providers/profile_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -137,11 +140,27 @@ Future<void> _pumpApp(
     ProviderScope(
       overrides: [
         authRepositoryProvider.overrideWithValue(repository),
+        profileRepositoryProvider.overrideWithValue(FakeProfileRepository()),
         appInitialLocationProvider.overrideWithValue(initialLocation),
       ],
       child: const AtlasApp(),
     ),
   );
+}
+
+class FakeProfileRepository implements ProfileRepository {
+  @override
+  Future<DriverProfile?> getDriverProfile() async => null;
+  @override
+  Future<DriverProfile> saveDriverProfile(
+          {required String workMode,
+          required int weeklyHours,
+          String? city}) async =>
+      DriverProfile(
+          uuid: 'profile',
+          workMode: workMode,
+          weeklyHours: weeklyHours,
+          city: city);
 }
 
 class FakeAuthRepository implements AuthRepository {
@@ -165,6 +184,12 @@ class FakeAuthRepository implements AuthRepository {
   Future<bool> hasStoredToken() async {
     return hasToken;
   }
+
+  @override
+  Future<AuthenticatedUser> updateProfile(
+          {required String name, required String email}) async =>
+      AuthenticatedUser(
+          uuid: user.uuid, name: name, email: email, enabled: user.enabled);
 
   @override
   Future<AuthenticatedUser> login({
