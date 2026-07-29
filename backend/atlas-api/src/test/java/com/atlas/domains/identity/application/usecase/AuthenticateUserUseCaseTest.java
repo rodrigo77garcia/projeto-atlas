@@ -6,6 +6,8 @@ import com.atlas.domains.identity.domain.entity.User;
 import com.atlas.domains.identity.domain.port.PasswordHasher;
 import com.atlas.domains.identity.domain.repository.UserRepository;
 import com.atlas.domains.identity.infrastructure.security.JwtService;
+import com.atlas.domains.identity.application.service.RefreshTokenService;
+import com.atlas.domains.identity.domain.entity.RefreshToken;
 import com.atlas.platform.exception.BusinessException;
 import com.atlas.platform.exception.ErrorCode;
 import java.util.Optional;
@@ -35,6 +37,9 @@ class AuthenticateUserUseCaseTest {
     @Mock
     private JwtService jwtService;
 
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
     @InjectMocks
     private AuthenticateUserUseCase authenticateUserUseCase;
 
@@ -47,10 +52,13 @@ class AuthenticateUserUseCaseTest {
         when(passwordHasher.matches(request.password(), user.getPassword())).thenReturn(true);
         when(jwtService.generateAccessToken(user)).thenReturn("jwt-token");
         when(jwtService.accessTokenExpirationSeconds()).thenReturn(900L);
+        when(refreshTokenService.issue(user.getUuid())).thenReturn(
+                new RefreshTokenService.IssuedRefreshToken("refresh-token", new RefreshToken()));
 
         LoginResponse response = authenticateUserUseCase.execute(request);
 
         assertThat(response.accessToken()).isEqualTo("jwt-token");
+        assertThat(response.refreshToken()).isEqualTo("refresh-token");
         assertThat(response.tokenType()).isEqualTo("Bearer");
         assertThat(response.expiresIn()).isEqualTo(900L);
     }

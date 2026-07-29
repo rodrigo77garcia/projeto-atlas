@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@ActiveProfiles("local")
+@ActiveProfiles("test")
 class MaintenanceControllerIntegrationTest {
 
     @Autowired
@@ -67,6 +67,15 @@ class MaintenanceControllerIntegrationTest {
                 .getContentAsString();
 
         String maintenanceUuid = createResponse.replaceAll(".*\\\"uuid\\\":\\\"([^\\\"]+)\\\".*", "$1");
+
+        mockMvc.perform(get("/api/v1/finance/transactions")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].amount").value(180.00))
+                .andExpect(jsonPath("$[0].type").value("EXPENSE"))
+                .andExpect(jsonPath("$[0].source").value("DRIVER"))
+                .andExpect(jsonPath("$[0].description").value("Maintenance expense from record " + maintenanceUuid));
 
         mockMvc.perform(get("/api/v1/driver/maintenance")
                         .header("Authorization", "Bearer " + token))

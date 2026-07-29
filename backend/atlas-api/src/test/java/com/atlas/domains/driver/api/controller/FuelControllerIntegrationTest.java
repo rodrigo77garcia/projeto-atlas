@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@ActiveProfiles("local")
+@ActiveProfiles("test")
 class FuelControllerIntegrationTest {
 
     @Autowired
@@ -67,6 +67,15 @@ class FuelControllerIntegrationTest {
                 .getContentAsString();
 
         String fuelUuid = createResponse.replaceAll(".*\\\"uuid\\\":\\\"([^\\\"]+)\\\".*", "$1");
+
+        mockMvc.perform(get("/api/v1/finance/transactions")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].amount").value(220.00))
+                .andExpect(jsonPath("$[0].type").value("EXPENSE"))
+                .andExpect(jsonPath("$[0].source").value("DRIVER"))
+                .andExpect(jsonPath("$[0].description").value("Fuel expense from record " + fuelUuid));
 
         mockMvc.perform(get("/api/v1/driver/fuel")
                         .header("Authorization", "Bearer " + token))

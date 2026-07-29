@@ -6,6 +6,7 @@ import com.atlas.domains.identity.domain.entity.User;
 import com.atlas.domains.identity.domain.port.PasswordHasher;
 import com.atlas.domains.identity.domain.repository.UserRepository;
 import com.atlas.domains.identity.infrastructure.security.JwtService;
+import com.atlas.domains.identity.application.service.RefreshTokenService;
 import com.atlas.platform.exception.BusinessException;
 import com.atlas.platform.exception.ErrorCode;
 import org.springframework.http.HttpStatus;
@@ -20,17 +21,20 @@ public class AuthenticateUserUseCase {
     private final UserRepository userRepository;
     private final PasswordHasher passwordHasher;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
 
     public AuthenticateUserUseCase(
             UserRepository userRepository,
             PasswordHasher passwordHasher,
-            JwtService jwtService) {
+            JwtService jwtService,
+            RefreshTokenService refreshTokenService) {
         this.userRepository = userRepository;
         this.passwordHasher = passwordHasher;
         this.jwtService = jwtService;
+        this.refreshTokenService = refreshTokenService;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public LoginResponse execute(LoginRequest request) {
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new BusinessException(
@@ -46,6 +50,8 @@ public class AuthenticateUserUseCase {
         }
 
         String accessToken = jwtService.generateAccessToken(user);
-        return new LoginResponse(accessToken, TOKEN_TYPE, jwtService.accessTokenExpirationSeconds());
+        String refreshToken = refreshTokenService.issue(user.getUuid()).rawToken();
+        return new LoginResponse(accessToken, refreshToken, TOKEN_TYPE,
+                jwtService.accessTokenExpirationSeconds());
     }
 }

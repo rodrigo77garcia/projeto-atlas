@@ -25,7 +25,7 @@ public class GetMonthlySummaryUseCase {
                     BigDecimal income = zeroIfNull(summary.getIncome());
                     BigDecimal expense = zeroIfNull(summary.getExpense());
                     return new MonthlySummaryResponse(
-                            summary.getMonth(),
+                            "%04d-%02d".formatted(summary.getYear(), summary.getMonthNumber()),
                             income,
                             expense,
                             income.subtract(expense));

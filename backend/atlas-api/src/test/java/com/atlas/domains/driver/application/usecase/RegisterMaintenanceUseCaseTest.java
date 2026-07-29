@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.springframework.context.ApplicationEventPublisher;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,6 +33,9 @@ class RegisterMaintenanceUseCaseTest {
 
     @Mock
     private MaintenanceRecordValidator maintenanceRecordValidator;
+
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
 
     @InjectMocks
     private RegisterMaintenanceUseCase registerMaintenanceUseCase;
@@ -108,6 +112,8 @@ class RegisterMaintenanceUseCaseTest {
         ArgumentCaptor<MaintenanceRecord> maintenanceCaptor = ArgumentCaptor.forClass(MaintenanceRecord.class);
         verify(maintenanceRecordValidator).validate(userUuid, request);
         verify(maintenanceRecordRepository).save(maintenanceCaptor.capture());
+        verify(applicationEventPublisher).publishEvent(org.mockito.ArgumentMatchers.any(
+                com.atlas.domains.driver.application.event.MaintenanceRegisteredEvent.class));
 
         MaintenanceRecord persistedMaintenanceRecord = maintenanceCaptor.getValue();
         assertThat(persistedMaintenanceRecord.getUuid()).isNotNull();

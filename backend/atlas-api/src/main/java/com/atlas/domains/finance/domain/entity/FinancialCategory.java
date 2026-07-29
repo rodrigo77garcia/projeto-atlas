@@ -7,11 +7,15 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "financial_category", schema = "atlas")
+@Table(name = "financial_category", schema = "atlas",
+        uniqueConstraints = @UniqueConstraint(
+                name = "ux_financial_category_user_technical_code",
+                columnNames = {"user_uuid", "technical_code"}))
 public class FinancialCategory {
 
     @Id

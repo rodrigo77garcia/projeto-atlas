@@ -1,7 +1,6 @@
 package com.atlas.domains.finance.application.usecase;
 
 import com.atlas.domains.finance.api.response.CategorySummaryResponse;
-import com.atlas.domains.finance.domain.model.CategoryType;
 import com.atlas.domains.finance.domain.repository.FinancialTransactionRepository;
 import java.math.BigDecimal;
 import java.util.List;
@@ -25,7 +24,7 @@ public class GetCategorySummaryUseCase {
                 .map(summary -> new CategorySummaryResponse(
                         summary.getCategoryUuid(),
                         summary.getCategoryName(),
-                        CategoryType.valueOf(summary.getCategoryType()),
+                        summary.getCategoryType(),
                         zeroIfNull(summary.getAmount())))
                 .toList();
     }

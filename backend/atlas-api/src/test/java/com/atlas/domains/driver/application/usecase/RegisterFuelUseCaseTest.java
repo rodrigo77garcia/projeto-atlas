@@ -14,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.springframework.context.ApplicationEventPublisher;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,6 +32,9 @@ class RegisterFuelUseCaseTest {
 
     @Mock
     private FuelRecordValidator fuelRecordValidator;
+
+    @Mock
+    private ApplicationEventPublisher applicationEventPublisher;
 
     @InjectMocks
     private RegisterFuelUseCase registerFuelUseCase;
@@ -98,6 +102,8 @@ class RegisterFuelUseCaseTest {
         ArgumentCaptor<FuelRecord> fuelCaptor = ArgumentCaptor.forClass(FuelRecord.class);
         verify(fuelRecordValidator).validate(userUuid, request);
         verify(fuelRecordRepository).save(fuelCaptor.capture());
+        verify(applicationEventPublisher).publishEvent(org.mockito.ArgumentMatchers.any(
+                com.atlas.domains.driver.application.event.FuelRegisteredEvent.class));
 
         FuelRecord persistedFuelRecord = fuelCaptor.getValue();
         assertThat(persistedFuelRecord.getUuid()).isNotNull();

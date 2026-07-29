@@ -34,33 +34,34 @@ public interface FinancialTransactionRepository extends JpaRepository<FinancialT
             """, nativeQuery = true)
     FinancialSummaryProjection summarizeByUserUuid(@Param("userUuid") UUID userUuid);
 
-    @Query(value = """
+    @Query("""
             SELECT
-                t.category_uuid AS "categoryUuid",
-                c.name AS "categoryName",
-                c.type AS "categoryType",
-                COALESCE(SUM(t.amount), 0) AS "amount"
-            FROM atlas.financial_transaction t
-            JOIN atlas.financial_category c ON c.uuid = t.category_uuid
-            WHERE t.user_uuid = :userUuid
+                t.categoryUuid AS categoryUuid,
+                c.name AS categoryName,
+                c.type AS categoryType,
+                COALESCE(SUM(t.amount), 0) AS amount
+            FROM FinancialTransaction t, FinancialCategory c
+            WHERE c.uuid = t.categoryUuid
+              AND t.userUuid = :userUuid
               AND t.active = true
-              AND c.user_uuid = :userUuid
-            GROUP BY t.category_uuid, c.name, c.type
+              AND c.userUuid = :userUuid
+            GROUP BY t.categoryUuid, c.name, c.type
             ORDER BY c.name ASC
-            """, nativeQuery = true)
+            """)
     List<CategorySummaryProjection> summarizeCategoriesByUserUuid(@Param("userUuid") UUID userUuid);
 
-    @Query(value = """
+    @Query("""
             SELECT
-                TO_CHAR(DATE_TRUNC('month', occurred_at), 'YYYY-MM') AS "month",
-                COALESCE(SUM(CASE WHEN type = 'INCOME' THEN amount ELSE 0 END), 0) AS "income",
-                COALESCE(SUM(CASE WHEN type = 'EXPENSE' THEN amount ELSE 0 END), 0) AS "expense"
-            FROM atlas.financial_transaction
-            WHERE user_uuid = :userUuid
-              AND active = true
-            GROUP BY DATE_TRUNC('month', occurred_at)
-            ORDER BY DATE_TRUNC('month', occurred_at) ASC
-            """, nativeQuery = true)
+                YEAR(t.occurredAt) AS year,
+                MONTH(t.occurredAt) AS monthNumber,
+                COALESCE(SUM(CASE WHEN t.type = com.atlas.domains.finance.domain.model.TransactionType.INCOME THEN t.amount ELSE 0 END), 0) AS income,
+                COALESCE(SUM(CASE WHEN t.type = com.atlas.domains.finance.domain.model.TransactionType.EXPENSE THEN t.amount ELSE 0 END), 0) AS expense
+            FROM FinancialTransaction t
+            WHERE t.userUuid = :userUuid
+              AND t.active = true
+            GROUP BY YEAR(t.occurredAt), MONTH(t.occurredAt)
+            ORDER BY YEAR(t.occurredAt), MONTH(t.occurredAt) ASC
+            """)
     List<MonthlySummaryProjection> summarizeMonthlyByUserUuid(@Param("userUuid") UUID userUuid);
 
     interface FinancialSummaryProjection {
@@ -74,13 +75,15 @@ public interface FinancialTransactionRepository extends JpaRepository<FinancialT
 
         String getCategoryName();
 
-        String getCategoryType();
+        com.atlas.domains.finance.domain.model.CategoryType getCategoryType();
 
         BigDecimal getAmount();
     }
 
     interface MonthlySummaryProjection {
-        String getMonth();
+        Integer getYear();
+
+        Integer getMonthNumber();
 
         BigDecimal getIncome();
 
