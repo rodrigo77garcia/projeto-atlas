@@ -7,11 +7,14 @@
 
 Atlas is an artificial intelligence and financial management platform designed initially for ride-hailing drivers working with services such as Uber, 99, and InDrive. The platform is planned to expand later to other independent professionals.
 
-This repository is the foundation for the Atlas monorepo. This sprint creates only the professional project structure and documentation baseline. No business rules, application code, APIs, database schemas, or infrastructure runtime files are implemented here.
+This repository contains the working Atlas monorepo: a Spring Boot API, Flutter
+client, PostgreSQL/Flyway persistence, infrastructure assets and an AI service
+foundation.
 
 ## Project Status
 
-Atlas has completed its technical foundation and Identity module baseline. The current engineering focus is strengthening automation, quality gates, and repository governance before starting the Finance and Driver domains.
+Atlas is in release-candidate hardening. Identity, Finance, Driver, dashboard,
+session recovery and cross-domain financial automation are implemented.
 
 ## Architecture
 
@@ -23,16 +26,14 @@ The active backend foundation uses Java 21, Spring Boot 3.5, Maven, Spring Secur
 
 ## Current Version
 
-Current released milestone: `v0.2.0-identity`.
+Current target: `v1.0.0-rc` (no tag is created by this work).
 
 ## Roadmap
 
-- Foundation: completed.
-- Identity: completed.
-- Engineering quality baseline: in progress.
-- Driver domain: planned.
-- Finance domain: planned.
-- AI service bootstrap: planned.
+- Foundation and Identity: completed.
+- Finance and Driver MVP: completed.
+- Release validation and integration-test environment: in progress.
+- AI product capabilities: future scope.
 
 ## Technologies
 
@@ -78,16 +79,12 @@ atlas-platform/
 └── CHANGELOG.md
 ```
 
-## Future Execution
+## Validation
 
-Execution commands will be added in future sprints after each application layer is initialized.
-
-Planned areas:
-
-- Backend API execution through Maven and Docker.
-- Mobile app execution through Flutter tooling.
-- AI service execution through Poetry and FastAPI.
-- Local platform orchestration through Docker Compose.
+Use `mvn clean verify` in `backend/atlas-api` with PostgreSQL/Docker available.
+Use `flutter analyze`, `flutter test`, and `flutter build web` in
+`mobile/atlas-app`. See [the RC roadmap](docs/PROJECT_ROADMAP.md) for the live
+release checklist.
 
 ## Sprint Organization
 

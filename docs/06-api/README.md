@@ -1,13 +1,13 @@
 # API
 
-## Purpose
+The REST API is exposed under `/api/v1` and documented at runtime by
+OpenAPI/Swagger. Authentication uses bearer access tokens plus opaque rotating
+refresh tokens. Ownership is derived from the authenticated principal; clients
+never submit a user UUID.
 
-This directory stores API documentation for Atlas.
+Main resources are `/auth`, `/finance/categories`, `/finance/transactions`,
+`/finance/accounts`, `/driver/profile`, `/driver/vehicles`,
+`/driver/platforms`, `/driver/rides`, `/driver/fuel` and
+`/driver/maintenance`. Errors use the shared structured error contract.
 
-## When To Use
-
-Use it when documenting API standards, endpoint contracts, authentication patterns, versioning rules, error formats, and OpenAPI references.
-
-## Future Documents
-
-Future documents may include REST conventions, OpenAPI specifications, endpoint catalogs, integration guides, error models, and API lifecycle policies.
+The generated OpenAPI document is the authoritative endpoint schema.
