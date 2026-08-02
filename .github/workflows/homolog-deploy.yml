@@ -1,0 +1,110 @@
+name: Homolog Deploy
+
+on:
+    workflow_dispatch:
+        inputs:
+            ref:
+                description: Commit or RC tag to build and deploy
+                required: true
+                default: main
+                type: string
+
+permissions:
+    contents: read
+    packages: write
+
+concurrency:
+    group: atlas-homolog-deploy
+    cancel-in-progress: false
+
+jobs:
+    publish-and-deploy:
+        name: Publish immutable images and deploy
+        runs-on: ubuntu-latest
+        environment: homolog
+
+        steps:
+            - name: Checkout selected candidate
+              uses: actions/checkout@v4
+              with:
+                  ref: ${{ inputs.ref }}
+
+            - name: Define immutable image coordinates
+              id: images
+              shell: bash
+              run: |
+                  image_owner="$(printf '%s' '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
+                  candidate_sha="$(git rev-parse HEAD)"
+                  echo "api=ghcr.io/${image_owner}/atlas-api:${candidate_sha}" >> "$GITHUB_OUTPUT"
+                  echo "web=ghcr.io/${image_owner}/atlas-web:${candidate_sha}" >> "$GITHUB_OUTPUT"
+
+            - name: Authenticate to GHCR
+              shell: bash
+              run: echo "${{ github.token }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+
+            - name: Build and publish API
+              shell: bash
+              run: docker buildx build --pull --push --tag "${{ steps.images.outputs.api }}" backend/atlas-api
+
+            - name: Build and publish web
+              shell: bash
+              run: >-
+                  docker buildx build --pull --push
+                  --build-arg ATLAS_API_BASE_URL=/
+                  --tag "${{ steps.images.outputs.web }}"
+                  mobile/atlas-app
+
+            - name: Configure SSH trust
+              shell: bash
+              env:
+                  SSH_PRIVATE_KEY: ${{ secrets.HOMOLOG_SSH_PRIVATE_KEY }}
+                  SSH_KNOWN_HOSTS: ${{ secrets.HOMOLOG_SSH_KNOWN_HOSTS }}
+              run: |
+                  install -m 700 -d "$RUNNER_TEMP/atlas-ssh"
+                  printf '%s\n' "$SSH_PRIVATE_KEY" > "$RUNNER_TEMP/atlas-ssh/key"
+                  printf '%s\n' "$SSH_KNOWN_HOSTS" > "$RUNNER_TEMP/atlas-ssh/known_hosts"
+                  chmod 600 "$RUNNER_TEMP/atlas-ssh/key" "$RUNNER_TEMP/atlas-ssh/known_hosts"
+
+            - name: Upload runtime definition
+              shell: bash
+              env:
+                  SSH_HOST: ${{ secrets.HOMOLOG_SSH_HOST }}
+                  SSH_PORT: ${{ secrets.HOMOLOG_SSH_PORT }}
+                  SSH_USER: ${{ secrets.HOMOLOG_SSH_USER }}
+                  DEPLOY_PATH: ${{ secrets.HOMOLOG_DEPLOY_PATH }}
+              run: |
+                  ssh_opts=(-i "$RUNNER_TEMP/atlas-ssh/key" -o "UserKnownHostsFile=$RUNNER_TEMP/atlas-ssh/known_hosts" -p "$SSH_PORT")
+                  ssh "${ssh_opts[@]}" "$SSH_USER@$SSH_HOST" "mkdir -p '$DEPLOY_PATH'"
+                  scp -i "$RUNNER_TEMP/atlas-ssh/key" \
+                    -o "UserKnownHostsFile=$RUNNER_TEMP/atlas-ssh/known_hosts" \
+                    -P "$SSH_PORT" \
+                    infrastructure/compose/homolog/compose.runtime.yml \
+                    "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/compose.runtime.yml"
+
+            - name: Deploy candidate and wait for health
+              shell: bash
+              env:
+                  SSH_HOST: ${{ secrets.HOMOLOG_SSH_HOST }}
+                  SSH_PORT: ${{ secrets.HOMOLOG_SSH_PORT }}
+                  SSH_USER: ${{ secrets.HOMOLOG_SSH_USER }}
+                  DEPLOY_PATH: ${{ secrets.HOMOLOG_DEPLOY_PATH }}
+                  ENV_PATH: ${{ secrets.HOMOLOG_ENV_PATH }}
+                  API_IMAGE: ${{ steps.images.outputs.api }}
+                  WEB_IMAGE: ${{ steps.images.outputs.web }}
+                  GHCR_TOKEN: ${{ github.token }}
+                  HOMOLOG_BASE_URL: ${{ secrets.HOMOLOG_BASE_URL }}
+              run: |
+                  ssh_opts=(-i "$RUNNER_TEMP/atlas-ssh/key" -o "UserKnownHostsFile=$RUNNER_TEMP/atlas-ssh/known_hosts" -p "$SSH_PORT")
+                  printf '%s' "$GHCR_TOKEN" | ssh "${ssh_opts[@]}" "$SSH_USER@$SSH_HOST" \
+                    "docker login ghcr.io --username '${{ github.actor }}' --password-stdin"
+                  ssh "${ssh_opts[@]}" "$SSH_USER@$SSH_HOST" \
+                    "cd '$DEPLOY_PATH' && ATLAS_API_IMAGE='$API_IMAGE' ATLAS_WEB_IMAGE='$WEB_IMAGE' docker compose --env-file '$ENV_PATH' -f compose.runtime.yml pull && ATLAS_API_IMAGE='$API_IMAGE' ATLAS_WEB_IMAGE='$WEB_IMAGE' docker compose --env-file '$ENV_PATH' -f compose.runtime.yml up -d --no-build --remove-orphans"
+                  for attempt in $(seq 1 30); do
+                    if curl --fail --silent "$HOMOLOG_BASE_URL/health" >/dev/null && \
+                       curl --fail --silent "$HOMOLOG_BASE_URL/actuator/health" | grep -q '"status":"UP"'; then
+                      echo "Homolog deployment is healthy."
+                      exit 0
+                    fi
+                    sleep 5
+                  done
+                  exit 1

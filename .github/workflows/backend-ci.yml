@@ -4,12 +4,14 @@ on:
     pull_request:
         paths:
             - "backend/atlas-api/**"
+            - "infrastructure/compose/homolog/**"
             - ".github/workflows/backend-ci.yml"
     push:
         branches:
             - main
         paths:
             - "backend/atlas-api/**"
+            - "infrastructure/compose/homolog/**"
             - ".github/workflows/backend-ci.yml"
     workflow_dispatch:
 
@@ -61,5 +63,43 @@ jobs:
                   java-version: "21"
                   cache: maven
 
-            - name: Run backend tests
-              run: mvn clean test
+            - name: Run backend verification
+              run: mvn --batch-mode clean verify
+
+            - name: Validate packaged API and Flyway on PostgreSQL
+              env:
+                  ATLAS_POSTGRES_HOST: localhost
+                  SPRING_PROFILES_ACTIVE: homolog
+              run: |
+                  java -jar target/atlas-api-*.jar > target/ci-api.log 2>&1 &
+                  api_pid=$!
+                  trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+                  for attempt in $(seq 1 30); do
+                    if curl --fail --silent http://localhost:8080/actuator/health | grep -q '"status":"UP"'; then
+                      break
+                    fi
+                    if ! kill -0 "$api_pid" 2>/dev/null; then
+                      cat target/ci-api.log
+                      exit 1
+                    fi
+                    sleep 2
+                  done
+                  curl --fail --silent http://localhost:8080/actuator/health | grep -q '"status":"UP"'
+                  PGPASSWORD="$ATLAS_POSTGRES_PASSWORD" psql \
+                    --host localhost \
+                    --username "$ATLAS_POSTGRES_USER" \
+                    --dbname "$ATLAS_POSTGRES_DB" \
+                    --tuples-only \
+                    --command "SELECT count(*) FROM atlas.flyway_schema_history WHERE success = true;" \
+                    | grep -Eq '[1-9][0-9]*'
+
+            - name: Upload backend artifact and runtime log
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: atlas-api-${{ github.sha }}
+                  path: |
+                      backend/atlas-api/target/atlas-api-*.jar
+                      backend/atlas-api/target/ci-api.log
+                  if-no-files-found: warn
+                  retention-days: 14

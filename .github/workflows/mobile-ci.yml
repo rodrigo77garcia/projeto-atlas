@@ -1,0 +1,60 @@
+name: Mobile CI
+
+on:
+    pull_request:
+        paths:
+            - "mobile/atlas-app/**"
+            - "infrastructure/compose/homolog/**"
+            - ".github/workflows/mobile-ci.yml"
+    push:
+        branches:
+            - main
+        paths:
+            - "mobile/atlas-app/**"
+            - "infrastructure/compose/homolog/**"
+            - ".github/workflows/mobile-ci.yml"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    flutter-quality:
+        name: Flutter Quality and Web Build
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: mobile/atlas-app
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Set up Flutter
+              uses: subosito/flutter-action@v2
+              with:
+                  channel: stable
+                  cache: true
+
+            - name: Resolve dependencies
+              run: flutter pub get
+
+            - name: Analyze
+              run: flutter analyze
+
+            - name: Test with coverage
+              run: flutter test --coverage --concurrency=1
+
+            - name: Build release web artifact
+              run: flutter build web --release --dart-define=ATLAS_API_BASE_URL=/
+
+            - name: Upload Flutter evidence
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: atlas-web-${{ github.sha }}
+                  path: |
+                      mobile/atlas-app/build/web
+                      mobile/atlas-app/coverage/lcov.info
+                  if-no-files-found: warn
+                  retention-days: 14

@@ -1,0 +1,8 @@
+ATLAS_POSTGRES_DB=atlas_homolog
+ATLAS_POSTGRES_USER=atlas_homolog
+ATLAS_POSTGRES_PASSWORD=replace-with-a-strong-database-password
+ATLAS_JWT_ISSUER=atlas-homolog
+ATLAS_JWT_SECRET=replace-with-a-unique-secret-of-at-least-32-characters
+ATLAS_JWT_EXPIRATION=15m
+ATLAS_JWT_AUDIENCE=atlas-api-homolog
+ATLAS_HTTP_PORT=8080

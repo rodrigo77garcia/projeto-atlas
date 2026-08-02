@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${ATLAS_POSTGRES_HOST:postgres}:5432/${ATLAS_POSTGRES_DB}
+    username: ${ATLAS_POSTGRES_USER}
+    password: ${ATLAS_POSTGRES_PASSWORD}
+    hikari:
+      maximum-pool-size: ${ATLAS_DB_POOL_SIZE:10}
+      minimum-idle: ${ATLAS_DB_MIN_IDLE:2}
+
+jwt:
+  issuer: ${ATLAS_JWT_ISSUER}
+  secret: ${ATLAS_JWT_SECRET}
+  expiration: ${ATLAS_JWT_EXPIRATION:15m}
+  audience: ${ATLAS_JWT_AUDIENCE}
+
+server:
+  forward-headers-strategy: framework
+
+management:
+  endpoint:
+    health:
+      show-details: never

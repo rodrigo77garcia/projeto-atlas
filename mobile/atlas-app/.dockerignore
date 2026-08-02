@@ -1,0 +1,13 @@
+.dart_tool
+.git
+.idea
+build
+coverage
+test
+android
+ios
+linux
+macos
+windows
+*.iml
+*.log

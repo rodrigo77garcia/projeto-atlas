@@ -1,5 +1,11 @@
 # Workflows
 
-This directory is reserved for future GitHub Actions workflows.
+- `backend-ci.yml` runs Maven verification, boots the packaged API on PostgreSQL
+  17, verifies Flyway history and publishes the JAR/runtime log.
+- `mobile-ci.yml` runs Flutter analysis, tests with coverage, a release web build
+  and publishes the resulting evidence.
+- `homolog-deploy.yml` manually builds immutable candidate images, publishes them
+  to GHCR and deploys them through the protected `homolog` environment.
 
-No CI or deployment workflow is included in this sprint.
+Both workflows run for relevant pull-request/push paths and can be started
+manually for release-candidate evidence.

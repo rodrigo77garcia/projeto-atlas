@@ -1,0 +1,78 @@
+name: atlas-homolog
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${ATLAS_POSTGRES_DB:?ATLAS_POSTGRES_DB is required}
+      POSTGRES_USER: ${ATLAS_POSTGRES_USER:?ATLAS_POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${ATLAS_POSTGRES_PASSWORD:?ATLAS_POSTGRES_PASSWORD is required}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks: [data]
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks: [data]
+
+  api:
+    build:
+      context: ../../../backend/atlas-api
+    environment:
+      SPRING_PROFILES_ACTIVE: homolog
+      ATLAS_POSTGRES_HOST: postgres
+      ATLAS_POSTGRES_DB: ${ATLAS_POSTGRES_DB:?ATLAS_POSTGRES_DB is required}
+      ATLAS_POSTGRES_USER: ${ATLAS_POSTGRES_USER:?ATLAS_POSTGRES_USER is required}
+      ATLAS_POSTGRES_PASSWORD: ${ATLAS_POSTGRES_PASSWORD:?ATLAS_POSTGRES_PASSWORD is required}
+      ATLAS_JWT_ISSUER: ${ATLAS_JWT_ISSUER:?ATLAS_JWT_ISSUER is required}
+      ATLAS_JWT_SECRET: ${ATLAS_JWT_SECRET:?ATLAS_JWT_SECRET is required}
+      ATLAS_JWT_EXPIRATION: ${ATLAS_JWT_EXPIRATION:-15m}
+      ATLAS_JWT_AUDIENCE: ${ATLAS_JWT_AUDIENCE:?ATLAS_JWT_AUDIENCE is required}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+    networks: [data, edge]
+
+  web:
+    build:
+      context: ../../../mobile/atlas-app
+      args:
+        ATLAS_API_BASE_URL: /
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${ATLAS_HTTP_PORT:-8080}:8080"
+    restart: unless-stopped
+    networks: [edge]
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  edge:
+  data:
+    internal: true
