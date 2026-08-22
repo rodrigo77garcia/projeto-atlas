@@ -18,7 +18,11 @@ spring:
     baseline-on-migrate: false
 
 server:
-  port: 8080
+  port: ${PORT:8080}
+
+atlas:
+  cors:
+    allowed-origin-patterns: "${ATLAS_CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:*,http://127.0.0.1:*}"
 
 management:
   endpoints:

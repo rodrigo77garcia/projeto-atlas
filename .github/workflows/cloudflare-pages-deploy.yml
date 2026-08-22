@@ -1,0 +1,47 @@
+name: Cloudflare Pages Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: Public Koyeb API URL (without a trailing slash)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atlas-cloudflare-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build and deploy Flutter Web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile/atlas-app
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Build Flutter Web
+        run: flutter build web --release --dart-define=ATLAS_API_BASE_URL=${{ inputs.api_base_url }}
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy mobile/atlas-app/build/web --project-name=atlas-app --branch=main

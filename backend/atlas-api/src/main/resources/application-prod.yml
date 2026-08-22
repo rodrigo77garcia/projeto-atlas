@@ -3,3 +3,6 @@ spring:
     url: ${ATLAS_DB_URL}
     username: ${ATLAS_POSTGRES_USER}
     password: ${ATLAS_POSTGRES_PASSWORD}
+    hikari:
+      maximum-pool-size: ${ATLAS_DB_POOL_SIZE:4}
+      minimum-idle: ${ATLAS_DB_MIN_IDLE:0}
