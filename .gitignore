@@ -60,6 +60,8 @@ docker-compose.override.yml
 .env.*
 !.env.example
 infrastructure/compose/homolog/environment.local
+.neon
+.wrangler/
 
 # VS Code
 .vscode/*
