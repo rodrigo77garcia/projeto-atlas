@@ -2,7 +2,7 @@
 
 Atlas homologation uses three independently managed free services:
 
-- Koyeb: Spring Boot API from `backend/atlas-api/Dockerfile`.
+- Render: Spring Boot API from `backend/atlas-api/Dockerfile`.
 - Neon: persistent PostgreSQL database.
 - Cloudflare Pages: Flutter Web static files.
 
@@ -21,20 +21,15 @@ postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
 jdbc:postgresql://HOST/DATABASE?sslmode=require
 ```
 
-Keep the actual credentials only in Koyeb secrets.
+Keep the actual credentials only in Render secrets.
 
-## 2. Koyeb
+## 2. Render
 
-Create a Web Service from the GitHub repository with these settings:
+Create a Blueprint from the GitHub repository. The root `render.yaml` creates a
+free Docker Web Service named `atlas-api-homolog` with the correct build context,
+health check and non-secret environment settings.
 
-- Builder: Dockerfile
-- Work directory/build context: `backend/atlas-api`
-- Dockerfile path relative to that directory: `Dockerfile`
-- Exposed port: `8080`
-- Instance: Free
-- Health check: `/actuator/health`
-
-Configure these environment variables:
+During initial Blueprint creation, provide these secret environment variables:
 
 | Variable | Value |
 |---|---|
@@ -47,16 +42,16 @@ Configure these environment variables:
 | `ATLAS_JWT_ISSUER` | `atlas-homolog` |
 | `ATLAS_JWT_AUDIENCE` | `atlas-web` |
 | `ATLAS_JWT_EXPIRATION` | `15m` |
-| `ATLAS_JWT_SECRET` | random secret with at least 32 bytes |
-| `ATLAS_CORS_ALLOWED_ORIGIN_PATTERNS` | temporary Cloudflare Pages URL |
+| `ATLAS_JWT_SECRET` | generated automatically by Render |
+| `ATLAS_CORS_ALLOWED_ORIGIN_PATTERNS` | configured as `https://atlas-app-9z9.pages.dev` |
 
-Do not set `PORT` unless Koyeb requires a value different from `8080`.
+Render supplies `PORT` automatically.
 
 After deployment, verify:
 
 ```text
-https://YOUR-APP.koyeb.app/actuator/health
-https://YOUR-APP.koyeb.app/swagger-ui.html
+https://atlas-api-homolog.onrender.com/actuator/health
+https://atlas-api-homolog.onrender.com/swagger-ui.html
 ```
 
 Flyway applies the schema migrations automatically when the API starts.
@@ -68,16 +63,16 @@ Create a Pages project named `atlas-app`. In the GitHub repository settings, add
 - Secret `CLOUDFLARE_API_TOKEN`: token allowed to edit Cloudflare Pages.
 - Secret `CLOUDFLARE_ACCOUNT_ID`: Cloudflare account identifier.
 
-Run the `Cloudflare Pages Deploy` workflow manually and provide the public Koyeb
+Run the `Cloudflare Pages Deploy` workflow manually and provide the public Render
 URL without a trailing slash. The workflow compiles Flutter with that API URL and
 deploys `build/web`.
 
 After Cloudflare provides the final `pages.dev` domain, update
-`ATLAS_CORS_ALLOWED_ORIGIN_PATTERNS` in Koyeb to the exact HTTPS origin, for
+`ATLAS_CORS_ALLOWED_ORIGIN_PATTERNS` in Render to the exact HTTPS origin, for
 example:
 
 ```text
-https://atlas-app.pages.dev
+https://atlas-app-9z9.pages.dev
 ```
 
 Redeploy or restart the API and then test registration, login, refresh, logout,
@@ -85,8 +80,8 @@ Finance, Driver, Dashboard and Profile through the public web URL.
 
 ## Operational limits
 
-- Koyeb Free scales the API to zero after inactivity, so the first request can be
-  slower.
+- Render Free scales the API to zero after 15 minutes of inactivity, so the first
+  request can take approximately one minute.
 - Neon Free scales database compute to zero but preserves stored data.
-- Do not store uploads or other persistent files in the Koyeb container.
+- Do not store uploads or other persistent files in the Render container.
 - Export a periodic logical backup with `pg_dump` while homologation data matters.

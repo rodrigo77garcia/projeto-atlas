@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: atlas-api-homolog
+    runtime: docker
+    plan: free
+    region: virginia
+    rootDir: backend/atlas-api
+    dockerfilePath: Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: ATLAS_DB_URL
+        sync: false
+      - key: ATLAS_POSTGRES_USER
+        sync: false
+      - key: ATLAS_POSTGRES_PASSWORD
+        sync: false
+      - key: ATLAS_DB_POOL_SIZE
+        value: "4"
+      - key: ATLAS_DB_MIN_IDLE
+        value: "0"
+      - key: ATLAS_JWT_ISSUER
+        value: atlas-homolog
+      - key: ATLAS_JWT_AUDIENCE
+        value: atlas-web
+      - key: ATLAS_JWT_EXPIRATION
+        value: 15m
+      - key: ATLAS_JWT_SECRET
+        generateValue: true
+      - key: ATLAS_CORS_ALLOWED_ORIGIN_PATTERNS
+        value: https://atlas-app-9z9.pages.dev
